@@ -1,0 +1,47 @@
+# Supabase CLI config (used by `supabase start` / `supabase db push`).
+project_id = "hottake"
+
+[api]
+schemas = ["public"]
+extra_search_path = ["public"]
+max_rows = 100
+
+[db]
+major_version = 15
+
+[auth]
+site_url = "hottake://"
+additional_redirect_urls = ["hottake://auth/callback", "exp://*/--/auth/callback"]
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+double_confirm_changes = true
+secure_password_change = true
+
+[auth.rate_limit]
+email_sent = 4
+sign_in_sign_ups = 30
+token_verifications = 30
+
+# Sign in with Apple (native ID-token flow). client_id = your iOS bundle id.
+[auth.external.apple]
+enabled = true
+client_id = "env(APPLE_BUNDLE_ID)"
+secret = ""
+
+[storage]
+file_size_limit = "5MiB"
+
+[functions.delete-account]
+verify_jwt = true
+
+[functions.upload-anon-image]
+verify_jwt = true
+
+# Called by a Database Webhook with a shared secret, not a user JWT.
+[functions.send-push]
+verify_jwt = false

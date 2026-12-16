@@ -1,0 +1,45 @@
+# HOT TAKE
+
+**Everybody has an opinion. Now everybody can rate it.**
+
+A mobile-first social platform for posting opinions, rating how strong they are (1–5), arguing in
+the comments, and challenging takes you disagree with. iOS first (Expo / React Native), Android-ready,
+backed by Supabase (Postgres + RLS + Edge Functions).
+
+* Architecture and the security model: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+* What's done, what's next, what credentials are needed: [`PROJECT_STATUS.md`](PROJECT_STATUS.md)
+
+## Quick start
+
+### 1. Backend (Supabase)
+
+```bash
+npm i -g supabase            # or use npx supabase
+supabase login
+supabase link --project-ref <your-project-ref>
+supabase db push             # applies supabase/migrations/*
+supabase functions deploy delete-account
+supabase functions deploy upload-anon-image
+supabase functions deploy send-push --no-verify-jwt
+supabase secrets set PUSH_WEBHOOK_SECRET=<random-string>
+```
+
+### 2. Mobile app
+
+```bash
+cd mobile
+cp .env.example .env.local   # fill in EXPO_PUBLIC_SUPABASE_URL / EXPO_PUBLIC_SUPABASE_ANON_KEY
+npm install
+npx expo run:ios             # dev build (needs Xcode), or: npx eas-cli build --profile development
+```
+
+The app uses native modules (Sign in with Apple, SecureStore, notifications), so it needs a
+**development build**, not Expo Go.
+
+## Tests
+
+```bash
+./supabase/scripts/db-test.sh      # migrations + 10 SQL security suites on a throwaway Postgres
+cd mobile && npm test              # Jest unit + component tests
+cd mobile && npm run typecheck     # TypeScript
+```
