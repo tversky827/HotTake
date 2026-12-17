@@ -33,3 +33,19 @@ export async function uploadUserImage(bucket: 'avatars' | 'post-images', userId:
   if (error) throw error;
   return path;
 }
+
+/**
+ * Uploads an image for an ANONYMOUS take via the `upload-anon-image` Edge
+ * Function, which stores it under a random path (no user id in the URL) and
+ * records ownership server-side. Returns the path to pass to create_post.
+ */
+export async function uploadAnonImage(img: PickedImage): Promise<string> {
+  const form = new FormData();
+  // React Native's FormData accepts { uri, name, type } file descriptors.
+  form.append('file', { uri: img.uri, name: `image.${ext(img.mimeType)}`, type: img.mimeType } as unknown as Blob);
+  const { data, error } = await supabase.functions.invoke<{ path?: string; error?: string }>('upload-anon-image', { body: form });
+  if (error) throw error;
+  if (!data?.path) throw new Error(data?.error === 'rate_limited' ? 'Too many image uploads. Try again later.' : "Couldn't upload the image.");
+  return data.path;
+}
+

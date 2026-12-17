@@ -1,6 +1,6 @@
 # Hot Take — Project Status
 
-_Last updated: 2026-12-16 · Phase 1 complete, Phase 2 core built, backend for Phases 2–4 built_
+_Last updated: 2026-12-17 · Phases 1–2 built, Phase 3 built (not device-tested), backend for Phase 4 built_
 
 The app has **not been run against a live Supabase project or on a device yet**: no credentials
 exist so far (see "Required credentials"). What *has* been verified is listed under "Testing status".
@@ -39,6 +39,29 @@ It is **not App Store ready**.
   blocked & muted lists, guidelines/terms/privacy/support links, change password, log out,
   **delete account** (Edge Function).
 
+### Phase 3 — Competitive & viral features ✅ built, ⚠️ not yet device-tested
+- **Battles:** list (Live / Need an opponent / Results / Mine), detail with tap-to-vote (optimistic,
+  rollback on error), join form, battle comments, report, "Start a battle" form (topic, your side,
+  optional @opponent invite, 6h/1d/3d voting). The vote split stays hidden until you vote, you're a
+  participant, or the battle ends. This is enforced in the database, not just the UI. A battle past
+  its window reads as closed with a winner even before the close job runs. New notifications:
+  invited to a battle, opponent joined.
+- **Daily Debate:** screen with question, sponsor label, agree/disagree/"it's complicated" split,
+  filter by stance, best answers ranked by quality; "Take a side" opens compose with a required stance;
+  one answer per person per day (server-enforced). Banner at the top of For You.
+- **Leaderboards:** Top Takes, Debaters, Battle Wins, Most Active, Creators; Today / This week / All time.
+  Anonymous takes appear without an author.
+- **Discover** has entry tiles for Daily Debate, Battles and Leaderboards.
+- **Share cards:** share sheet with a 1080×1920 image card (take, category, author or "Anonymous",
+  score + distribution once there are 5+ ratings, otherwise a "rate it" prompt), plus share link and copy link.
+- **Compose attachments:** one image (public takes upload to `post-images/<uid>/…`; anonymous takes
+  go through the `upload-anon-image` Edge Function so the URL can't identify the author) and one https link.
+  Images and links render on takes; links open in the in-app browser.
+- **Web fallback site (`web/`)** for share links when the app isn't installed: server-rendered `/t/:id`
+  with Open Graph tags for link previews, "Open in the app" + App Store buttons, and
+  `/.well-known/apple-app-site-association` + `assetlinks.json` generated from env vars. Built for Vercel.
+  **Not deployed** (needs the domain and a Vercel account).
+
 ### Backend already built for later phases
 - Discover RPCs (trending, controversial, top rated, newest, category filter, trending categories)
   and search (takes + users). **The Discover screen is wired to these.**
@@ -66,12 +89,13 @@ It is **not App Store ready**.
   only call read RPCs; every write is refused (tested in `01_access_control`).
 
 ## In progress / not built yet
-- **Phase 3 UI:** Battles screens, Daily Debate screen, Leaderboards screen, image share cards
-  (react-native-view-shot is installed), image/link attachments in compose (the backend supports
-  both; the app doesn't expose them yet).
-- **Deep links:** `hottake://` scheme and `/post/[id]` routes work; universal links need the
-  `apple-app-site-association` file hosted on the web domain plus a web fallback page for `/t/:id`
-  (not built). In-app routes `/t/[id]` and `/u/[username]` handle those links once the app is installed.
+- **Phase 3 gaps:** battles tab on profiles (`get_user_battles` exists, no UI yet); no share card
+  for battles; the web site has no Open Graph *image* yet (text previews only); `/u/:username` on the
+  web just shows the landing page.
+- **Daily Debate notifications** ("today's debate is live") need a scheduled job (pg_cron, Phase 4);
+  the notification type and preference already exist.
+- **Deep links:** in-app routes `/t/[id]` and `/u/[username]` handle universal links once the app is
+  installed; the `web/` site needs deploying on the real domain for universal links to verify.
 - **Phase 4:** web admin dashboard (all admin RPCs exist and are tested; there's no UI yet).
   Scheduling `private.close_due_battles()` and reputation recompute via pg_cron.
 - **Phase 5:** E2E tests (Maestro) for the critical flows, performance profiling on devices,
@@ -101,6 +125,8 @@ It is **not App Store ready**.
 | Domain (e.g. hottake.app) | `EXPO_PUBLIC_WEB_URL` | Share links, universal links, legal pages |
 | `PUSH_WEBHOOK_SECRET` (any random string) | `supabase secrets set` + Database Webhook header | Secure the push function |
 | Support email | `mobile/src/lib/links.ts` (`support@hottake.app` placeholder) | App Store requirement |
+| Vercel account (free tier is fine) + DNS for the domain | Deploy `web/`; env vars in `web/.env.example` | Share-link pages + universal links |
+| Apple Team ID | `APPLE_TEAM_ID` on Vercel | apple-app-site-association |
 
 None of these are needed for local development of the database (see tests below).
 
@@ -109,7 +135,9 @@ Migrations in `supabase/migrations/` (apply in order):
 `0100 foundation` · `0200 profiles/settings/categories/interests` · `0300 follows/blocks/mutes/rate limits/content check/devices` ·
 `0400 posts/post_stats/ratings/rating_events/comments/reactions` · `0500 battles/daily debates/featured` ·
 `0600 notifications/push/reports/moderation/appeals/reputation/analytics` · `0700 read API` ·
-`0800 write API` · `0900 admin API` · `1000 RLS & grants` · `1100 storage buckets`.
+`0800 write API` · `0900 admin API` · `1000 RLS & grants` · `1100 storage buckets` ·
+`20261217000100 battle cards` (battle_card type, `get_battle`, richer `get_battles`/`get_user_battles`,
+battle invite/join notifications).
 
 Deviations from the brief (on purpose):
 - `challenges` / `challenge_ratings` → challenges are `posts` with `kind='challenge'` (reuses ratings/comments/moderation).
@@ -131,18 +159,21 @@ Deviations from the brief (on purpose):
 | `08_onboarding_limits` — username rules, terms, content checks, rate limits | ✅ 22 |
 | `09_challenges_battles` — challenge links, battle voting/winner | ✅ 18 |
 | `10_account_deletion` — cascade + legitimate retention | ✅ 9 |
+| `11_battle_cards` — hidden split, effective status, can_join, invites, notifications, anon, blocks | ✅ 25 |
+| Web share pages (`web/`, `npm test`) — rendering, anonymity, HTML escaping, AASA | ✅ 5 tests |
 | Mobile TypeScript (`tsc --noEmit`) | ✅ |
 | Mobile iOS bundle (`expo export --platform ios`) | ✅ |
-| Jest unit + component tests (format, rating math, cache updates, validation, RatingBar, guest sign-in gate) | ✅ 20 tests |
+| Jest unit + component tests (format, rating math, cache updates, validation, RatingBar, guest gate, battle math, links, share card anonymity) | ✅ 30 tests |
 | Device / simulator run | ❌ not yet (needs macOS + credentials) |
 | E2E critical flows | ❌ not yet |
 
 Not covered by the local tests: real Supabase Auth, Storage policies against the real storage
-schema, Edge Functions (Deno), Realtime.
+schema, Edge Functions (Deno), Realtime, image upload end-to-end, share-card capture (native module),
+and the `web/` handlers against a live Supabase/Vercel deployment.
 
 ## Next steps
 1. You: create the Supabase project + Apple/Expo accounts and send the values in the table above.
 2. `supabase db push`, deploy functions, run the app in a simulator, then a visual QA pass on the feed, compose and post detail.
-3. Phase 3 UI: Battles, Daily Debate, Leaderboards, share cards, compose attachments, web fallback + AASA.
+3. Visual QA of the Phase 3 screens on a device (battles voting, share card capture, image upload).
 4. Phase 4: admin dashboard (Next.js on the existing admin RPCs), ML moderation hook, pg_cron jobs.
 5. Phase 5: Maestro E2E flows, performance pass, App Store assets, privacy labels, TestFlight.

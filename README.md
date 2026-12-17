@@ -39,7 +39,12 @@ The app uses native modules (Sign in with Apple, SecureStore, notifications), so
 ## Tests
 
 ```bash
-./supabase/scripts/db-test.sh      # migrations + 10 SQL security suites on a throwaway Postgres
+./supabase/scripts/db-test.sh      # migrations + 11 SQL security suites on a throwaway Postgres
 cd mobile && npm test              # Jest unit + component tests
 cd mobile && npm run typecheck     # TypeScript
 ```
+
+## Share-link website (`web/`)
+Tiny Vercel project that serves `https://<domain>/t/<id>` when the app isn't installed (with link-preview
+tags) plus the universal-link files. Deploy with `vercel` from `web/` and set the env vars in
+`web/.env.example`. Tests: `cd web && npm test`.

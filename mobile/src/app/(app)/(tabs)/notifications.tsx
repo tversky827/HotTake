@@ -21,7 +21,10 @@ export function describe(n: NotificationItem): { text: string; icon: keyof typeo
     case 'follow': return { text: `${who} followed you`, icon: 'person-add' };
     case 'rating_milestone': return { text: `Your take hit ${n.data.count} ratings (avg ${n.data.avg})`, icon: 'trophy' };
     case 'battle_won': return { text: 'You won a Hot Take Battle!', icon: 'trophy' };
-    case 'battle_engagement': return { text: `Your battle passed ${n.data.votes} votes`, icon: 'flame' };
+    case 'battle_engagement':
+      if (n.data.event === 'invited') return { text: `${who} challenged you to a battle: "${n.data.topic}"`, icon: 'flash' };
+      if (n.data.event === 'opponent_joined') return { text: `${who} took the other side of your battle — voting is open`, icon: 'flash' };
+      return { text: `Your battle passed ${n.data.votes} votes`, icon: 'flame' };
     case 'moderation': return { text: `Your ${n.data.target_type ?? 'content'} was removed: ${n.data.reason ?? 'Community Guidelines'}`, icon: 'shield' };
     case 'daily_debate': return { text: "Today's Daily Debate is live", icon: 'megaphone' };
     default: return { text: 'New activity', icon: 'notifications' };
@@ -48,6 +51,8 @@ export default function Notifications() {
   const open = (n: NotificationItem) => {
     if (n.type === 'follow' && n.actor_username) router.push(`/user/${n.actor_username}`);
     else if (n.post_id) router.push(`/post/${n.post_id}`);
+    else if (n.battle_id) router.push(`/battle/${n.battle_id}`);
+    else if (n.type === 'daily_debate') router.push('/debate');
   };
 
   return (

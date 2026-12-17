@@ -1,0 +1,122 @@
+// Pure HTML rendering for the share-link fallback pages. No dependencies so
+// it runs on Vercel's Edge runtime and in `node --test`.
+
+export type TakeForPage = {
+  id: string;
+  body: string;
+  kind: 'take' | 'challenge';
+  parent_body: string | null;
+  category_name: string;
+  is_anonymous: boolean;
+  /** The API returns null for anonymous takes; we never look anywhere else. */
+  author_username: string | null;
+  author_display_name: string | null;
+  rating_count: number;
+  avg_rating: number | string | null;
+  comment_count: number;
+};
+
+export type SiteConfig = {
+  origin: string;       // https://hottake.app
+  appStoreUrl: string;  // App Store listing (or '' before launch)
+  appScheme: string;    // hottake
+};
+
+export function escapeHtml(s: string): string {
+  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+}
+
+const truncate = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+
+export function byline(t: TakeForPage): string {
+  if (t.is_anonymous || !t.author_username) return 'Anonymous';
+  return t.author_display_name ? `${t.author_display_name} (@${t.author_username})` : `@${t.author_username}`;
+}
+
+export function renderTakePage(t: TakeForPage, cfg: SiteConfig): string {
+  const url = `${cfg.origin}/t/${t.id}`;
+  const score = t.rating_count >= 5 && t.avg_rating != null ? Number(t.avg_rating).toFixed(2) : null;
+  const title = `“${truncate(t.body, 90)}” — ${byline(t)} on Hot Take`;
+  const description = score
+    ? `Rated ${score}/5 by ${t.rating_count} people. Agree? Disagree? Rate it on Hot Take.`
+    : 'Agree? Disagree? Rate it on Hot Take.';
+  const deepLink = `${cfg.appScheme}://t/${t.id}`;
+  return layout({
+    title,
+    description,
+    url,
+    cfg,
+    body: `
+    <main class="card">
+      <div class="meta">${escapeHtml(t.category_name.toUpperCase())}${t.kind === 'challenge' ? ' · CHALLENGE' : ''}</div>
+      ${t.kind === 'challenge' && t.parent_body ? `<p class="quote">Challenging: “${escapeHtml(truncate(t.parent_body, 200))}”</p>` : ''}
+      <h1>“${escapeHtml(t.body)}”</h1>
+      <p class="by">— ${escapeHtml(byline(t))}</p>
+      ${
+        score
+          ? `<p class="score"><strong>${score}</strong> / 5 from ${t.rating_count} ratings · ${t.comment_count} comments</p>`
+          : `<p class="score">Be one of the first to rate it.</p>`
+      }
+      <a class="btn primary" href="${escapeHtml(deepLink)}">Open in the app</a>
+      ${cfg.appStoreUrl ? `<a class="btn" href="${escapeHtml(cfg.appStoreUrl)}">Get Hot Take on the App Store</a>` : ''}
+    </main>`,
+  });
+}
+
+export function renderNotFound(cfg: SiteConfig): string {
+  return layout({
+    title: 'Hot Take',
+    description: 'Everybody has an opinion. Now everybody can rate it.',
+    url: cfg.origin,
+    cfg,
+    body: `<main class="card"><h1>This take isn’t available.</h1><p class="by">It may have been deleted or removed for breaking the rules.</p>
+    ${cfg.appStoreUrl ? `<a class="btn primary" href="${escapeHtml(cfg.appStoreUrl)}">Get Hot Take</a>` : ''}</main>`,
+    noindex: true,
+  });
+}
+
+function layout(o: { title: string; description: string; url: string; cfg: SiteConfig; body: string; noindex?: boolean }): string {
+  const t = escapeHtml(o.title);
+  const d = escapeHtml(o.description);
+  return `<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${t}</title>
+<meta name="description" content="${d}">
+${o.noindex ? '<meta name="robots" content="noindex">' : ''}
+<link rel="canonical" href="${escapeHtml(o.url)}">
+<meta property="og:type" content="article"><meta property="og:site_name" content="Hot Take">
+<meta property="og:title" content="${t}"><meta property="og:description" content="${d}"><meta property="og:url" content="${escapeHtml(o.url)}">
+<meta name="twitter:card" content="summary"><meta name="twitter:title" content="${t}"><meta name="twitter:description" content="${d}">
+<meta name="theme-color" content="#0B0B0C">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+background:#0B0B0C;color:#fff;font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;padding:24px}
+.card{max-width:520px;width:100%}.meta{color:#6B6B73;font-size:12px;font-weight:700;letter-spacing:.06em}
+h1{font-size:28px;line-height:1.25;font-weight:800;letter-spacing:-.02em;margin:12px 0}.by{color:#A1A1A8;margin:0 0 16px}
+.quote{color:#A1A1A8;border-left:2px solid #3A3A40;padding-left:12px}.score{color:#A1A1A8}.score strong{color:#FF4D1A;font-size:28px}
+.btn{display:block;text-align:center;padding:14px;border-radius:14px;margin-top:12px;color:#fff;text-decoration:none;font-weight:700;background:#1E1E21}
+.btn.primary{background:#FF4D1A}.brand{color:#FF4D1A;font-weight:900;letter-spacing:-.02em;margin-bottom:24px}
+</style></head>
+<body><div><div class="brand">🔥 HOT TAKE</div>${o.body}</div></body></html>`;
+}
+
+/** apple-app-site-association for universal links. */
+export function aasa(teamId: string, bundleId: string) {
+  return {
+    applinks: {
+      details: [{ appIDs: [`${teamId}.${bundleId}`], components: [{ '/': '/t/*' }, { '/': '/u/*' }] }],
+    },
+    webcredentials: { apps: [`${teamId}.${bundleId}`] },
+  };
+}
+
+/** Android Digital Asset Links. */
+export function assetLinks(androidPackage: string, sha256Fingerprints: string[]) {
+  return [
+    {
+      relation: ['delegate_permission/common.handle_all_urls'],
+      target: { namespace: 'android_app', package_name: androidPackage, sha256_cert_fingerprints: sha256Fingerprints },
+    },
+  ];
+}

@@ -1,5 +1,6 @@
 import { supabase } from '../supabase';
 import type {
+  BattleCard, BattleFilter, BattleSide, DailyDebate, LeaderboardBoard, LeaderboardPeriod, LeaderboardRow, Stance,
   Category, CommentCard, Cursor, DiscoverList, FeedType, MyAccount, NotificationItem, PostCard, ProfileCard,
   Rating, RatingResult, ReportReason, ReportTarget, UserListItem, UserSettings,
 } from './types';
@@ -47,7 +48,7 @@ export const api = {
 
   createPost: (input: {
     body: string; categoryId: number; isAnonymous: boolean; parentPostId?: string | null;
-    imagePath?: string | null; linkUrl?: string | null;
+    imagePath?: string | null; linkUrl?: string | null; dailyDebateId?: string | null; stance?: Stance | null;
   }) =>
     rpc<string>('create_post', {
       p_body: input.body,
@@ -56,6 +57,8 @@ export const api = {
       p_parent_post_id: input.parentPostId ?? null,
       p_image_path: input.imagePath ?? null,
       p_link_url: input.linkUrl ?? null,
+      p_daily_debate_id: input.dailyDebateId ?? null,
+      p_stance: input.stance ?? null,
     }),
 
   deletePost: (id: string) => rpc<void>('delete_post', { p_post_id: id }),
@@ -76,11 +79,52 @@ export const api = {
   getReplies: (commentId: string, after?: string | null) =>
     rpc<CommentCard[]>('get_replies', { p_comment_id: commentId, p_after: after ?? null, p_limit: 50 }),
 
-  createComment: (input: { body: string; postId?: string | null; parentId?: string | null }) =>
-    rpc<string>('create_comment', { p_body: input.body, p_post_id: input.parentId ? null : input.postId ?? null, p_parent_id: input.parentId ?? null }),
+  createComment: (input: { body: string; postId?: string | null; battleId?: string | null; parentId?: string | null }) =>
+    rpc<string>('create_comment', {
+      p_body: input.body,
+      p_post_id: input.parentId ? null : input.postId ?? null,
+      p_battle_id: input.parentId ? null : input.battleId ?? null,
+      p_parent_id: input.parentId ?? null,
+    }),
+
+  getBattleComments: (battleId: string, sort: 'top' | 'newest', cursor: Cursor) =>
+    rpc<CommentCard[]>('get_comments', { p_battle_id: battleId, p_sort: sort, ...cursorArgs(cursor), p_limit: PAGE_SIZE }),
 
   deleteComment: (id: string) => rpc<void>('delete_comment', { p_comment_id: id }),
   toggleCommentLike: (id: string) => rpc<boolean>('toggle_comment_like', { p_comment_id: id }),
+
+  // ---- Battles --------------------------------------------------------------
+  getBattles: (filter: BattleFilter, before: string | null) =>
+    rpc<BattleCard[]>('get_battles', { p_status: filter, p_before: before, p_limit: PAGE_SIZE }),
+  getBattle: async (id: string) => {
+    const row = await rpc<BattleCard | null>('get_battle', { p_battle_id: id });
+    return row && row.id ? row : null;
+  },
+  getUserBattles: (userId: string, before: string | null) =>
+    rpc<BattleCard[]>('get_user_battles', { p_user_id: userId, p_before: before, p_limit: PAGE_SIZE }),
+  createBattle: (input: { topic: string; body: string; categoryId?: number | null; invitedUserId?: string | null; votingHours?: number }) =>
+    rpc<string>('create_battle', {
+      p_topic: input.topic,
+      p_body: input.body,
+      p_category_id: input.categoryId ?? null,
+      p_invited_user_id: input.invitedUserId ?? null,
+      p_voting_hours: input.votingHours ?? 24,
+    }),
+  joinBattle: (id: string, body: string) => rpc<void>('join_battle', { p_battle_id: id, p_body: body }),
+  voteBattle: async (id: string, side: BattleSide) => {
+    const rows = await rpc<Array<{ votes_a: number; votes_b: number; my_vote: BattleSide }>>('vote_battle', { p_battle_id: id, p_side: side });
+    return rows[0];
+  },
+
+  // ---- Daily debate & leaderboards -------------------------------------------
+  getDailyDebate: async () => {
+    const rows = await rpc<DailyDebate[]>('get_daily_debate', { p_date: null });
+    return rows[0] ?? null;
+  },
+  getDailyDebatePosts: (debateId: string, stance: Stance | null, cursor: Cursor) =>
+    rpc<PostCard[]>('get_daily_debate_posts', { p_debate_id: debateId, p_stance: stance, ...cursorArgs(cursor), p_limit: PAGE_SIZE }),
+  getLeaderboard: (board: LeaderboardBoard, period: LeaderboardPeriod) =>
+    rpc<LeaderboardRow[]>('get_leaderboard', { p_board: board, p_period: period, p_limit: 50 }),
 
   // ---- Profiles & social ----------------------------------------------------
   getMyAccount: async () => {

@@ -10,6 +10,7 @@ import { qk } from '@/lib/queryClient';
 import type { DiscoverList } from '@/lib/api/types';
 import { PostList } from '@/features/posts/PostList';
 import { useCategories } from '@/features/posts/useCategories';
+import { ArenaRow } from '@/features/arena/ArenaRow';
 
 const LISTS: Array<{ key: DiscoverList; label: string; empty: string }> = [
   { key: 'trending', label: 'Trending', empty: 'Takes getting unusual engagement show up here.' },
@@ -91,6 +92,7 @@ export default function Discover() {
         />
       ) : (
         <>
+          <ArenaRow />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bar} contentContainerStyle={styles.barContent}>
             {LISTS.map((l) => (
               <Chip key={l.key} label={l.label} selected={list === l.key} onPress={() => setList(l.key)} />

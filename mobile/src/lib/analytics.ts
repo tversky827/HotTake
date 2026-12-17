@@ -12,7 +12,8 @@ export type EventName =
   | 'session_start' | 'session_end' | 'account_created' | 'onboarding_completed'
   | 'post_created' | 'first_post' | 'rating_given' | 'first_rating'
   | 'comment_created' | 'first_comment' | 'follow' | 'first_follow'
-  | 'feed_scrolled' | 'share' | 'challenge_created' | 'battle_vote' | 'screen_view';
+  | 'feed_scrolled' | 'share' | 'challenge_created' | 'battle_vote' | 'screen_view'
+  | 'battle_created' | 'battle_joined' | 'daily_debate_submitted' | 'leaderboard_viewed' | 'share_card';
 
 type QueuedEvent = { name: EventName; properties: Record<string, unknown>; at: string; session_id: string; platform: string; app_version: string };
 

@@ -55,3 +55,16 @@ export function controversyLabel(c: number | null | undefined): string | null {
   if (c >= 0.2) return 'Mixed';
   return 'Consensus';
 }
+
+/** Time remaining until `iso`: "2d left", "5h left", "12m left", "Ending now", or "Ended". */
+export function timeLeft(iso: string | null | undefined, now: number = Date.now()): string {
+  if (!iso) return '';
+  const s = Math.floor((new Date(iso).getTime() - now) / 1000);
+  if (s <= 0) return 'Ended';
+  if (s < 60) return 'Ending now';
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m}m left`;
+  const h = Math.floor(m / 60);
+  if (h < 48) return `${h}h left`;
+  return `${Math.floor(h / 24)}d left`;
+}

@@ -3,6 +3,9 @@ import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import * as WebBrowser from 'expo-web-browser';
+import { storageUrl } from '@/lib/supabase';
 import { Avatar, Badge, Sheet, SheetAction, Text, VerifiedBadge } from '@/components/ui';
 import { colors, hitSlop, radii, spacing } from '@/theme/tokens';
 import type { PostCard as Post, Rating } from '@/lib/api/types';
@@ -12,7 +15,7 @@ import { errorMessage } from '@/lib/errors';
 import { ReportSheet } from '@/features/safety/ReportSheet';
 import { RatingBar } from './RatingBar';
 import { useRatePost } from './useRatePost';
-import { shareTake } from './share';
+import { ShareSheet } from './ShareSheet';
 import { distribution } from './ratingMath';
 import { removePostEverywhere } from './postCache';
 import { useRequireAccount } from '@/features/guest/useRequireAccount';
@@ -26,6 +29,7 @@ export const PostCard = memo(function PostCard({ post, expanded, onPress }: Prop
   const qc = useQueryClient();
   const [menu, setMenu] = useState(false);
   const [reporting, setReporting] = useState(false);
+  const [sharing, setSharing] = useState(false);
 
   const { guard } = useRequireAccount();
 
@@ -99,10 +103,30 @@ export const PostCard = memo(function PostCard({ post, expanded, onPress }: Prop
         <Text variant="take" style={styles.body} numberOfLines={expanded ? undefined : 8}>
           {post.body}
         </Text>
+        {post.image_path ? (
+          <Image
+            // Anonymous takes keep images in a separate bucket under random paths.
+            source={{ uri: storageUrl(post.is_anonymous ? 'anon-images' : 'post-images', post.image_path) ?? undefined }}
+            style={[styles.image, expanded && styles.imageExpanded]}
+            contentFit={expanded ? 'contain' : 'cover'}
+            transition={150}
+            accessibilityIgnoresInvertColors
+            accessible
+            accessibilityLabel="Image attached to this take"
+          />
+        ) : null}
         {post.link_url ? (
-          <Text variant="caption" tone="accent" numberOfLines={1} style={{ marginBottom: spacing.md }}>
-            {post.link_url.replace(/^https:\/\//, '')}
-          </Text>
+          <Pressable
+            onPress={() => WebBrowser.openBrowserAsync(post.link_url!).catch(() => {})}
+            style={styles.link}
+            accessibilityRole="link"
+            accessibilityLabel={`Open link ${post.link_url}`}
+          >
+            <Ionicons name="link" size={14} color={colors.accent} />
+            <Text variant="caption" tone="accent" numberOfLines={1} style={{ flexShrink: 1 }}>
+              {post.link_url.replace(/^https:\/\//, '')}
+            </Text>
+          </Pressable>
         ) : null}
       </Pressable>
 
@@ -127,11 +151,11 @@ export const PostCard = memo(function PostCard({ post, expanded, onPress }: Prop
           accent
         />
         <View style={{ flex: 1 }} />
-        <FooterAction icon="share-outline" a11y="Share" onPress={() => shareTake(post).catch(() => {})} />
+        <FooterAction icon="share-outline" a11y="Share" onPress={() => setSharing(true)} />
       </View>
 
       <Sheet visible={menu} onClose={() => setMenu(false)}>
-        <SheetAction label="Share" icon={<Ionicons name="share-outline" size={20} color={colors.text} />} onPress={() => { setMenu(false); shareTake(post).catch(() => {}); }} />
+        <SheetAction label="Share" icon={<Ionicons name="share-outline" size={20} color={colors.text} />} onPress={() => { setMenu(false); setSharing(true); }} />
         {post.is_mine ? (
           <SheetAction
             label="Delete take"
@@ -189,6 +213,7 @@ export const PostCard = memo(function PostCard({ post, expanded, onPress }: Prop
         )}
       </Sheet>
       <ReportSheet visible={reporting} onClose={() => setReporting(false)} target="post" targetId={post.id} />
+      {sharing ? <ShareSheet post={post} visible={sharing} onClose={() => setSharing(false)} /> : null}
     </View>
   );
 });
@@ -240,6 +265,9 @@ const styles = StyleSheet.create({
     borderRadius: radii.sm,
   },
   body: { marginBottom: spacing.lg },
+  image: { width: '100%', height: 220, borderRadius: radii.lg, backgroundColor: colors.surface, marginBottom: spacing.md },
+  imageExpanded: { height: 320 },
+  link: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginBottom: spacing.md, alignSelf: 'flex-start', maxWidth: '100%' },
   footer: { flexDirection: 'row', alignItems: 'center', gap: spacing.xl, marginTop: spacing.md },
   action: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minHeight: 28 },
 });

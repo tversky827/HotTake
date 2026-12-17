@@ -7,6 +7,7 @@ import { PostList } from '@/features/posts/PostList';
 import { api } from '@/lib/api';
 import { qk } from '@/lib/queryClient';
 import type { FeedType } from '@/lib/api/types';
+import { DailyDebateBanner } from '@/features/debate/DailyDebateBanner';
 
 const FEEDS: Array<{ key: FeedType; label: string }> = [
   { key: 'for_you', label: 'For You' },
@@ -53,6 +54,7 @@ export default function Home() {
                 queryKey={qk.feed(f.key)}
                 fetchPage={(c) => api.getFeed(f.key, c)}
                 source={`home_${f.key}`}
+                header={f.key === 'for_you' ? <DailyDebateBanner /> : undefined}
                 empty={{ ...EMPTY[f.key], actionLabel: f.key === 'following' ? 'Discover people' : 'Post a take', onAction: () => router.push(f.key === 'following' ? '/discover' : '/compose') }}
               />
             </View>

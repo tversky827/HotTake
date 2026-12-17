@@ -5,7 +5,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { KeyboardAvoidingView, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Avatar, Button, Chip, Text } from '@/components/ui';
+import { Image } from 'expo-image';
+import { Avatar, Button, Chip, Text, TextField } from '@/components/ui';
+import type { Stance } from '@/lib/api/types';
+import { pickImage, uploadAnonImage, uploadUserImage, type PickedImage } from '@/lib/upload';
+import { normalizeLink } from '@/lib/url';
 import { colors, radii, spacing, type as typeScale } from '@/theme/tokens';
 import { api } from '@/lib/api';
 import { qk } from '@/lib/queryClient';
@@ -18,19 +22,31 @@ import { useSettings } from '@/features/settings/useSettings';
 
 export const MAX_LENGTH = 500;
 
+const STANCES: Array<{ key: Stance; label: string }> = [
+  { key: 'agree', label: 'Agree' },
+  { key: 'disagree', label: 'Disagree' },
+  { key: 'nuanced', label: "It's complicated" },
+];
+
 /** Post a take (or a challenge to one) in seconds. */
 export default function Compose() {
-  const { challenge } = useLocalSearchParams<{ challenge?: string }>();
+  const { challenge, debate: debateParam } = useLocalSearchParams<{ challenge?: string; debate?: string }>();
   const qc = useQueryClient();
   const me = useMe();
   const settings = useSettings();
   const categories = useCategories();
   const original = useQuery({ queryKey: qk.post(challenge ?? ''), queryFn: () => api.getPost(challenge!), enabled: !!challenge });
+  const debate = useQuery({ queryKey: qk.dailyDebate, queryFn: api.getDailyDebate, enabled: !!debateParam && !challenge });
+  const debateMode = !!debateParam && !challenge && debate.data?.id === debateParam;
 
   const [body, setBody] = useState('');
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [anonymous, setAnonymous] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [stance, setStance] = useState<Stance | null>(null);
+  const [image, setImage] = useState<PickedImage | null>(null);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [linkText, setLinkText] = useState('');
   const touchedVisibility = useRef(false);
   const inputRef = useRef<TextInputInstance>(null);
 
@@ -38,17 +54,31 @@ export default function Compose() {
   useEffect(() => {
     if (settings.data && !touchedVisibility.current) setAnonymous(settings.data.default_post_visibility === 'anonymous');
   }, [settings.data]);
-  // A challenge defaults to the original's category.
+  // A challenge defaults to the original's category; a debate answer to the debate's.
   useEffect(() => {
     if (original.data && categoryId == null) setCategoryId(original.data.category_id);
   }, [original.data, categoryId]);
+  useEffect(() => {
+    if (debateMode && debate.data?.category_id && categoryId == null) setCategoryId(debate.data.category_id);
+  }, [debateMode, debate.data, categoryId]);
 
   const trimmed = body.trim();
   const remaining = MAX_LENGTH - body.length;
-  const canPost = trimmed.length > 0 && remaining >= 0 && categoryId != null && !submitting;
+  const link = linkText.trim() ? normalizeLink(linkText) : null;
+  const linkInvalid = linkText.trim().length > 0 && !link;
+  const canPost = trimmed.length > 0 && remaining >= 0 && categoryId != null && !submitting && !linkInvalid && (!debateMode || !!stance);
+
+  const addImage = async () => {
+    try {
+      const img = await pickImage();
+      if (img) setImage(img);
+    } catch (e) {
+      Alert.alert('Photo access', errorMessage(e));
+    }
+  };
 
   const close = () => {
-    if (trimmed.length > 0) {
+    if (trimmed.length > 0 || image) {
       Alert.alert('Discard this take?', undefined, [
         { text: 'Keep writing', style: 'cancel' },
         { text: 'Discard', style: 'destructive', onPress: () => router.back() },
@@ -60,15 +90,32 @@ export default function Compose() {
     if (!canPost) return;
     setSubmitting(true);
     try {
-      const id = await api.createPost({ body: trimmed, categoryId: categoryId!, isAnonymous: anonymous, parentPostId: challenge ?? null });
+      let imagePath: string | null = null;
+      if (image) {
+        // Anonymous images go through the Edge Function so the URL can't reveal who uploaded them.
+        imagePath = anonymous ? await uploadAnonImage(image) : await uploadUserImage('post-images', me.data!.id, image);
+      }
+      const id = await api.createPost({
+        body: trimmed,
+        categoryId: categoryId!,
+        isAnonymous: anonymous,
+        parentPostId: challenge ?? null,
+        imagePath,
+        linkUrl: link,
+        dailyDebateId: debateMode ? debateParam : null,
+        stance: debateMode ? stance : null,
+      });
       haptics.success();
-      track(challenge ? 'challenge_created' : 'post_created', { anonymous, category_id: categoryId, length: trimmed.length });
+      track(challenge ? 'challenge_created' : 'post_created', { anonymous, category_id: categoryId, length: trimmed.length, image: !!image, link: !!link });
+      if (debateMode) track('daily_debate_submitted', { stance });
       // New content: refresh latest/for-you and the challenged post.
       await Promise.all([
         qc.invalidateQueries({ queryKey: ['feed'] }),
         qc.invalidateQueries({ queryKey: ['userPosts'] }),
         challenge ? qc.invalidateQueries({ queryKey: qk.post(challenge) }) : Promise.resolve(),
         challenge ? qc.invalidateQueries({ queryKey: qk.challenges(challenge) }) : Promise.resolve(),
+        debateMode ? qc.invalidateQueries({ queryKey: qk.dailyDebate }) : Promise.resolve(),
+        debateMode ? qc.invalidateQueries({ queryKey: ['dailyDebatePosts'] }) : Promise.resolve(),
       ]);
       router.replace(`/post/${id}`);
     } catch (e) {
@@ -83,7 +130,7 @@ export default function Compose() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.topBar}>
           <Button label="Cancel" variant="ghost" size="sm" fullWidth={false} onPress={close} />
-          <Text variant="bodyStrong">{challenge ? 'Challenge this take' : 'New take'}</Text>
+          <Text variant="bodyStrong">{challenge ? 'Challenge this take' : debateMode ? 'Daily Debate' : 'New take'}</Text>
           <Button label={challenge ? 'Challenge' : 'Post'} size="sm" fullWidth={false} disabled={!canPost} loading={submitting} onPress={submit} />
         </View>
 
@@ -96,6 +143,20 @@ export default function Compose() {
               <Text tone="secondary" numberOfLines={4}>
                 {original.data.body}
               </Text>
+            </View>
+          ) : null}
+
+          {debateMode && debate.data ? (
+            <View style={styles.quote}>
+              <Text variant="micro" tone="tertiary">
+                TODAY'S DEBATE
+              </Text>
+              <Text variant="bodyStrong">{debate.data.question}</Text>
+              <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm }}>
+                {STANCES.map((s) => (
+                  <Chip key={s.key} label={s.label} selected={stance === s.key} onPress={() => setStance(s.key)} />
+                ))}
+              </View>
             </View>
           ) : null}
 
@@ -119,7 +180,40 @@ export default function Compose() {
             accessibilityLabel="Take text"
           />
 
+          {image ? (
+            <View style={styles.imageWrap}>
+              <Image source={{ uri: image.uri }} style={[styles.image, { aspectRatio: Math.max(0.75, Math.min(2, image.width / image.height || 1)) }]} contentFit="cover" />
+              <Pressable onPress={() => setImage(null)} style={styles.imageRemove} accessibilityLabel="Remove image" hitSlop={8}>
+                <Ionicons name="close" size={16} color={colors.text} />
+              </Pressable>
+            </View>
+          ) : null}
+          {linkOpen ? (
+            <TextField
+              placeholder="https://"
+              value={linkText}
+              onChangeText={setLinkText}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="url"
+              error={linkInvalid ? 'Enter a valid web address.' : null}
+              right={
+                <Pressable onPress={() => { setLinkText(''); setLinkOpen(false); }} accessibilityLabel="Remove link" hitSlop={8}>
+                  <Ionicons name="close" size={16} color={colors.textSecondary} />
+                </Pressable>
+              }
+            />
+          ) : null}
+
           <View style={styles.counterRow}>
+            <View style={{ flexDirection: 'row', gap: spacing.lg }}>
+              <Pressable onPress={addImage} accessibilityLabel={image ? 'Change image' : 'Add image'} hitSlop={8}>
+                <Ionicons name="image-outline" size={22} color={colors.textSecondary} />
+              </Pressable>
+              <Pressable onPress={() => setLinkOpen(true)} accessibilityLabel="Add link" hitSlop={8} disabled={linkOpen}>
+                <Ionicons name="link-outline" size={22} color={linkOpen ? colors.accent : colors.textSecondary} />
+              </Pressable>
+            </View>
             <Text variant="caption" tone={remaining < 0 ? 'danger' : remaining < 50 ? 'accent' : 'tertiary'} accessibilityLiveRegion="polite">
               {remaining < 0 ? `${-remaining} over the limit` : `${remaining}`}
             </Text>
@@ -202,7 +296,10 @@ const styles = StyleSheet.create({
   quote: { borderLeftWidth: 2, borderLeftColor: colors.accent, paddingLeft: spacing.md, gap: 2, marginBottom: spacing.lg },
   authorRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: spacing.md },
   input: { ...(typeScale.take as object), color: colors.text, minHeight: 140, textAlignVertical: 'top' },
-  counterRow: { alignItems: 'flex-end', marginBottom: spacing.lg },
+  counterRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: spacing.sm, marginBottom: spacing.lg },
+  imageWrap: { marginTop: spacing.sm, marginBottom: spacing.sm },
+  image: { width: '100%', borderRadius: radii.lg, backgroundColor: colors.surface },
+  imageRemove: { position: 'absolute', top: spacing.sm, right: spacing.sm, width: 28, height: 28, borderRadius: 14, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center' },
   sectionLabel: { marginTop: spacing.lg, marginBottom: spacing.sm },
   identity: { gap: spacing.sm },
   option: { flexDirection: 'row', gap: spacing.md, alignItems: 'center', padding: spacing.md, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border },

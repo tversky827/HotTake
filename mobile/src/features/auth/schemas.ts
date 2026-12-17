@@ -31,3 +31,20 @@ export const profileSchema = z.object({
 export type SignInValues = z.infer<typeof signInSchema>;
 export type SignUpValues = z.infer<typeof signUpSchema>;
 export type ProfileValues = z.infer<typeof profileSchema>;
+
+// ---- Battles ------------------------------------------------------------------
+export const battleSchema = z.object({
+  topic: z.string().trim().min(5, 'At least 5 characters.').max(140, 'Keep the topic under 140 characters.'),
+  body: z.string().trim().min(1, 'Make your case.').max(500, 'Keep it under 500 characters.'),
+  opponent: z
+    .string()
+    .trim()
+    .transform((s) => s.replace(/^@/, '').toLowerCase())
+    .refine((s) => s === '' || /^[a-z0-9_]{3,20}$/.test(s), 'Enter a valid username, or leave it blank.'),
+  votingHours: z.union([z.literal(6), z.literal(24), z.literal(72)]),
+});
+export type BattleForm = z.input<typeof battleSchema>;
+
+export const joinBattleSchema = z.object({
+  body: z.string().trim().min(1, 'Make your case.').max(500, 'Keep it under 500 characters.'),
+});

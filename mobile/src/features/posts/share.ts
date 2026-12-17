@@ -8,7 +8,7 @@ import { formatRating } from '@/lib/format';
 /**
  * Shares a take via the system share sheet with a universal link.
  * Never includes the author for anonymous takes.
- * (Image share cards for Stories/TikTok are built in Phase 3 — see PROJECT_STATUS.md.)
+ * The image card version lives in ShareSheet.tsx.
  */
 export async function shareTake(post: PostCard) {
   const url = takeUrl(post.id);

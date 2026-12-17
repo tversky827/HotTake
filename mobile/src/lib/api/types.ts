@@ -152,3 +152,76 @@ export type ReportTarget = 'post' | 'comment' | 'user' | 'battle';
 
 /** Keyset cursor shared by all paginated RPCs. */
 export type Cursor = { score: number; id: string } | null;
+
+// ---- Battles (supabase/migrations/*_battle_cards.sql) -----------------------
+export type BattleSide = 'a' | 'b';
+export type BattleStatus = 'open' | 'voting' | 'closed' | 'cancelled';
+export type BattleFilter = 'active' | 'open' | 'voting' | 'closed' | 'mine';
+
+export type BattleCard = {
+  id: string;
+  topic: string;
+  status: BattleStatus;
+  category_id: number | null;
+  category_name: string | null;
+  created_at: string;
+  voting_ends_at: string | null;
+  voting_hours: number;
+  total_votes: number;
+  /** Null until the viewer votes, is a participant, or the battle closes. */
+  votes_a: number | null;
+  votes_b: number | null;
+  votes_visible: boolean;
+  comment_count: number;
+  winner_side: BattleSide | null;
+  is_sponsored: boolean;
+  sponsor_name: string | null;
+  a_user_id: string | null;
+  a_username: string | null;
+  a_display_name: string | null;
+  a_avatar_path: string | null;
+  a_is_verified: boolean;
+  a_body: string | null;
+  b_user_id: string | null;
+  b_username: string | null;
+  b_display_name: string | null;
+  b_avatar_path: string | null;
+  b_is_verified: boolean;
+  b_body: string | null;
+  invited_username: string | null;
+  my_vote: BattleSide | null;
+  my_side: BattleSide | null;
+  can_join: boolean;
+};
+
+// ---- Daily debate ------------------------------------------------------------
+export type Stance = 'agree' | 'disagree' | 'nuanced';
+export type DailyDebate = {
+  id: string;
+  debate_date: string;
+  question: string;
+  description: string | null;
+  category_id: number | null;
+  is_sponsored: boolean;
+  sponsor_name: string | null;
+  agree_count: number;
+  disagree_count: number;
+  nuanced_count: number;
+  my_post_id: string | null;
+};
+
+// ---- Leaderboards ------------------------------------------------------------
+export type LeaderboardBoard = 'takes' | 'debaters' | 'battles' | 'creators' | 'active';
+export type LeaderboardPeriod = 'daily' | 'weekly' | 'all';
+export type LeaderboardRow = {
+  rank: number;
+  /** Null for anonymous takes on the takes board. */
+  user_id: string | null;
+  username: string | null;
+  display_name: string | null;
+  avatar_path: string | null;
+  is_verified: boolean | null;
+  post_id: string | null;
+  value: number;
+  label: string | null;
+};

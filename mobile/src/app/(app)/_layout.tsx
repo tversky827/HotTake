@@ -30,6 +30,11 @@ export default function AppLayout() {
       <Stack.Screen name="compose" options={{ presentation: 'modal', headerShown: false }} />
       <Stack.Screen name="post/[id]" options={{ title: '' }} />
       <Stack.Screen name="user/[username]" options={{ title: '' }} />
+      <Stack.Screen name="battles/index" options={{ title: 'Battles' }} />
+      <Stack.Screen name="battles/new" options={{ title: 'Start a battle', presentation: 'modal' }} />
+      <Stack.Screen name="battle/[id]" options={{ title: 'Battle' }} />
+      <Stack.Screen name="debate" options={{ title: 'Daily Debate' }} />
+      <Stack.Screen name="leaderboards" options={{ title: 'Leaderboards' }} />
       <Stack.Screen name="settings/index" options={{ title: 'Settings' }} />
       <Stack.Screen name="settings/edit-profile" options={{ title: 'Edit profile' }} />
       <Stack.Screen name="settings/notifications" options={{ title: 'Notifications' }} />

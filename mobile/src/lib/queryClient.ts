@@ -45,5 +45,12 @@ export const qk = {
   settings: ['settings'] as const,
   blocked: ['blocked'] as const,
   muted: ['muted'] as const,
+  battles: (filter: string) => ['battles', filter] as const,
+  battle: (id: string) => ['battle', id] as const,
+  battleComments: (id: string, sort: string) => ['battleComments', id, sort] as const,
+  userBattles: (userId: string) => ['userBattles', userId] as const,
+  dailyDebate: ['dailyDebate'] as const,
+  dailyDebatePosts: (id: string, stance: string | null) => ['dailyDebatePosts', id, stance] as const,
+  leaderboard: (board: string, period: string) => ['leaderboard', board, period] as const,
   search: (q: string, scope: string) => ['search', scope, q] as const,
 };

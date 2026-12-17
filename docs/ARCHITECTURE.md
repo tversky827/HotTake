@@ -121,3 +121,19 @@ sharing, reporting and moderation for free. This replaces the separate `challeng
   can't execute any write RPC.
 - `guestStore.returnTo` remembers the take; `(app)/_layout` consumes it once the user is signed in
   and onboarded.
+
+## Battles (Phase 3)
+- Every battle read goes through `private.battle_cards` → `battle_card`. It computes the effective
+  status (past the window = closed, winner on the fly), `can_join`, and the viewer's side/vote.
+- The vote split (`votes_a`/`votes_b`) is null unless the viewer has voted, is a participant, or the
+  battle is closed; `total_votes` is always shown. This stops people voting with the majority.
+- Battles with a blocked participant are hidden from the viewer.
+
+## Images on takes
+- Public takes: `post-images/<uid>/<uuid>.<ext>`, uploaded directly under storage RLS.
+- Anonymous takes: `anon-images/<uuid>/<uuid>.<ext>`, uploaded only by the `upload-anon-image` Edge
+  Function; `create_post` checks ownership in `anon_image_uploads`. The URL never contains a user id.
+
+## Web fallback (`web/`)
+- `api/take.ts` renders `/t/:id` by calling the same `get_post` RPC with the public anon key, so
+  anonymity and moderation are enforced by the database, not the page.

@@ -12,9 +12,10 @@ import { haptics } from '@/lib/haptics';
 import { track } from '@/lib/analytics';
 import { updatePostEverywhere } from '@/features/posts/postCache';
 
-type Props = { postId: string; replyTo: CommentCard | null; onClearReply: () => void; anonymousOp: boolean };
+/** Exactly one of postId / battleId. */
+type Props = { postId?: string; battleId?: string; replyTo: CommentCard | null; onClearReply: () => void; anonymousOp?: boolean };
 
-export const CommentComposer = forwardRef<TextInputInstance, Props>(function CommentComposer({ postId, replyTo, onClearReply, anonymousOp }, ref) {
+export const CommentComposer = forwardRef<TextInputInstance, Props>(function CommentComposer({ postId, battleId, replyTo, onClearReply, anonymousOp = false }, ref) {
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
   const [text, setText] = useState('');
@@ -25,13 +26,18 @@ export const CommentComposer = forwardRef<TextInputInstance, Props>(function Com
     if (!body || sending) return;
     setSending(true);
     try {
-      await api.createComment({ body, postId, parentId: replyTo?.id ?? null });
+      await api.createComment({ body, postId: postId ?? null, battleId: battleId ?? null, parentId: replyTo?.id ?? null });
       haptics.success();
       track('comment_created', { reply: !!replyTo });
       setText('');
       onClearReply();
-      updatePostEverywhere(qc, postId, (p) => ({ ...p, comment_count: p.comment_count + 1 }));
-      await qc.invalidateQueries({ queryKey: ['comments', postId] });
+      if (postId) {
+        updatePostEverywhere(qc, postId, (p) => ({ ...p, comment_count: p.comment_count + 1 }));
+        await qc.invalidateQueries({ queryKey: ['comments', postId] });
+      } else if (battleId) {
+        await qc.invalidateQueries({ queryKey: ['battleComments', battleId] });
+        await qc.invalidateQueries({ queryKey: ['battle', battleId] });
+      }
       if (replyTo) await qc.invalidateQueries({ queryKey: ['replies', replyTo.parent_id ?? replyTo.id] });
     } catch (e) {
       haptics.error();
