@@ -72,8 +72,8 @@ export default function Welcome() {
             }}
           />
         ) : null}
-        <Button label="Continue with email" variant={appleAvailable ? 'secondary' : 'primary'} onPress={() => router.push('/(auth)/sign-up')} />
-        <Button label="I already have an account" variant="ghost" onPress={() => router.push('/(auth)/sign-in')} />
+        <Button testID="auth-email" label="Continue with email" variant={appleAvailable ? 'secondary' : 'primary'} onPress={() => router.push('/(auth)/sign-up')} />
+        <Button testID="auth-sign-in" label="I already have an account" variant="ghost" onPress={() => router.push('/(auth)/sign-in')} />
         <Text variant="caption" tone="tertiary" align="center">
           By continuing you agree to our{' '}
           <Text variant="caption" tone="secondary" onPress={() => Linking.openURL(legalUrls.terms)}>

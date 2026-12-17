@@ -60,7 +60,7 @@ export function ProfileView({ username }: { username: string }) {
         {p.is_me ? (
           <>
             <Button label="Edit profile" variant="outline" size="sm" fullWidth={false} onPress={() => router.push('/settings/edit-profile')} />
-            <Pressable onPress={() => router.push('/settings')} accessibilityLabel="Settings" style={styles.iconBtn}>
+            <Pressable testID="open-settings" onPress={() => router.push('/settings')} accessibilityLabel="Settings" style={styles.iconBtn}>
               <Ionicons name="settings-outline" size={22} color={colors.text} />
             </Pressable>
           </>

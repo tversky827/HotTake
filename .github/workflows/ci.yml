@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'claude/**']
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  database:
+    name: Database (migrations + SQL tests)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      # ubuntu-24.04 images ship PostgreSQL 16 binaries; the script starts its own
+      # throwaway cluster, applies the Supabase shim + all migrations, runs tests.
+      - name: Check PostgreSQL
+        run: ls -d /usr/lib/postgresql/*/bin && /usr/lib/postgresql/16/bin/postgres --version
+      - name: Run SQL tests
+        run: PGBIN=/usr/lib/postgresql/16/bin supabase/scripts/db-test.sh
+      # Applies seed.sql and runs the benchmark queries at a small size, so the
+      # seed and the perf harness can't silently rot. (Full size: run locally.)
+      - name: Seed + perf smoke test
+        run: PGBIN=/usr/lib/postgresql/16/bin USERS=500 POSTS=3000 RATINGS=20000 COMMENTS=3000 supabase/scripts/db-perf.sh
+
+  edge-functions:
+    name: Edge Function unit tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --experimental-strip-types --test supabase/functions/*/*.test.ts
+
+  mobile:
+    name: Mobile (typecheck, tests, bundle)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test -- --ci
+      # Placeholder public config so the bundle builds; no secrets needed.
+      - name: Export JS bundle
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
+        run: npx expo export --platform ios --output-dir /tmp/expo-export
+
+  web:
+    name: Share-link web tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+        working-directory: web
+
+  admin:
+    name: Admin dashboard (typecheck, tests, build)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: admin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: admin/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
+        run: npm run build

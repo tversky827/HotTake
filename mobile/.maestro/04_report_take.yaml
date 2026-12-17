@@ -1,0 +1,18 @@
+# Critical path (App Review guideline 1.2): report objectionable content.
+appId: ${APP_ID || 'app.hottake.ios'}
+tags: [critical]
+---
+- runFlow: subflows/sign_in.yaml
+- tapOn: Latest
+- extendedWaitUntil:
+    visible:
+      id: post-menu
+    timeout: 10000
+- tapOn:
+    id: post-menu
+    index: 0
+- tapOn: Report take
+- tapOn: Harassment or bullying
+- tapOn: Submit report
+- assertVisible: Thanks for reporting
+- tapOn: OK

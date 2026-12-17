@@ -1,0 +1,20 @@
+# Critical path (guideline 5.1.1(v)): in-app account deletion.
+# Uses a throwaway account so it can run repeatedly.
+appId: ${APP_ID || 'app.hottake.ios'}
+tags: [critical]
+---
+- runFlow: subflows/sign_up_new.yaml
+- tapOn:
+    id: tab-profile
+- tapOn:
+    id: open-settings
+- scrollUntilVisible:
+    element:
+      id: settings-delete-account
+- tapOn:
+    id: settings-delete-account
+- tapOn: Delete account
+- extendedWaitUntil:
+    visible:
+      id: auth-email
+    timeout: 15000

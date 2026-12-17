@@ -68,9 +68,22 @@ export async function signOut() {
   await supabase.auth.signOut();
 }
 
-/** Calls the delete-account Edge Function, which removes the auth user and all personal data. */
-export async function deleteAccount() {
-  const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' });
+/**
+ * Calls the delete-account Edge Function, which removes the auth user and all
+ * personal data. Sign in with Apple users re-authenticate first so the server
+ * can revoke their Apple tokens (App Store guideline 5.1.1(v)); cancelling the
+ * Apple sheet cancels the deletion.
+ */
+export async function deleteAccount({ viaApple = false }: { viaApple?: boolean } = {}) {
+  let appleAuthorizationCode: string | undefined;
+  if (viaApple) {
+    const credential = await AppleAuthentication.signInAsync({ requestedScopes: [] });
+    appleAuthorizationCode = credential.authorizationCode ?? undefined;
+  }
+  const { error } = await supabase.functions.invoke('delete-account', {
+    method: 'POST',
+    body: appleAuthorizationCode ? { appleAuthorizationCode } : {},
+  });
   if (error) throw error;
   await supabase.auth.signOut({ scope: 'local' });
 }

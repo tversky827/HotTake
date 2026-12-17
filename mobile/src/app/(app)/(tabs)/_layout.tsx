@@ -29,8 +29,8 @@ export default function TabsLayout() {
         lazy: true,
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: icon('flame', 'flame-outline'), tabBarAccessibilityLabel: 'Home' }} />
-      <Tabs.Screen name="discover" options={{ title: 'Discover', tabBarIcon: icon('compass', 'compass-outline'), tabBarAccessibilityLabel: 'Discover' }} />
+      <Tabs.Screen name="index" options={{ title: 'Home', tabBarButtonTestID: 'tab-home', tabBarIcon: icon('flame', 'flame-outline'), tabBarAccessibilityLabel: 'Home' }} />
+      <Tabs.Screen name="discover" options={{ title: 'Discover', tabBarButtonTestID: 'tab-discover', tabBarIcon: icon('compass', 'compass-outline'), tabBarAccessibilityLabel: 'Discover' }} />
       <Tabs.Screen
         name="create"
         options={{
@@ -41,6 +41,7 @@ export default function TabsLayout() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Post a take"
+                testID="tab-create"
                 onPress={() => {
                   haptics.light();
                   router.push('/compose');
@@ -63,7 +64,7 @@ export default function TabsLayout() {
           tabBarAccessibilityLabel: 'Notifications',
         }}
       />
-      <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: icon('person', 'person-outline'), tabBarAccessibilityLabel: 'Profile' }} />
+      <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarButtonTestID: 'tab-profile', tabBarIcon: icon('person', 'person-outline'), tabBarAccessibilityLabel: 'Profile' }} />
     </Tabs>
   );
 }

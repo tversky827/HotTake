@@ -78,8 +78,9 @@ export const CommentComposer = forwardRef<TextInputInstance, Props>(function Com
           maxLength={1000}
           style={styles.input}
           accessibilityLabel="Comment"
+          testID="comment-input"
         />
-        <Pressable onPress={send} disabled={!text.trim() || sending} accessibilityLabel="Send comment" style={[styles.send, (!text.trim() || sending) && { opacity: 0.4 }]}>
+        <Pressable testID="comment-send" onPress={send} disabled={!text.trim() || sending} accessibilityLabel="Send comment" style={[styles.send, (!text.trim() || sending) && { opacity: 0.4 }]}>
           <Ionicons name="arrow-up" size={20} color={colors.onAccent} />
         </Pressable>
       </View>

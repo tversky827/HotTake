@@ -131,7 +131,7 @@ export default function Compose() {
         <View style={styles.topBar}>
           <Button label="Cancel" variant="ghost" size="sm" fullWidth={false} onPress={close} />
           <Text variant="bodyStrong">{challenge ? 'Challenge this take' : debateMode ? 'Daily Debate' : 'New take'}</Text>
-          <Button label={challenge ? 'Challenge' : 'Post'} size="sm" fullWidth={false} disabled={!canPost} loading={submitting} onPress={submit} />
+          <Button testID="compose-submit" label={challenge ? 'Challenge' : 'Post'} size="sm" fullWidth={false} disabled={!canPost} loading={submitting} onPress={submit} />
         </View>
 
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
@@ -166,6 +166,7 @@ export default function Compose() {
           </View>
 
           <TextInput
+            testID="compose-body"
             ref={inputRef}
             autoFocus
             multiline

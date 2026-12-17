@@ -83,6 +83,7 @@ function Segment({ value, selected, disabled, percent, onPress }: { value: Ratin
   const color = colors.rating[value];
   return (
     <Pressable
+      testID={`rate-${value}`}
       disabled={disabled}
       onPress={onPress}
       style={{ flex: 1 }}

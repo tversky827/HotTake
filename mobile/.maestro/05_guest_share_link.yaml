@@ -1,0 +1,15 @@
+# Signed-out share link: the take is readable, but acting on it asks to sign in.
+# Needs E2E_TAKE_ID (any published public take id).
+appId: ${APP_ID || 'app.hottake.ios'}
+tags: [critical]
+---
+- launchApp:
+    clearState: true
+- openLink: hottake://t/${E2E_TAKE_ID}
+- extendedWaitUntil:
+    visible:
+      id: rate-5
+    timeout: 10000
+- tapOn:
+    id: rate-5
+- assertVisible: .*[Ss]ign (in|up).*

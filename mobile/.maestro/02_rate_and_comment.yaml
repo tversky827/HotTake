@@ -1,0 +1,29 @@
+# Critical path: rate a take from the feed, open it, leave a comment.
+# Needs E2E_EMAIL / E2E_PASSWORD for an onboarded account, and at least one
+# take in Latest that this account did not write (seed.sql provides some).
+appId: ${APP_ID || 'app.hottake.ios'}
+tags: [critical]
+---
+- runFlow: subflows/sign_in.yaml
+- tapOn: Latest
+- extendedWaitUntil:
+    visible:
+      id: rate-4
+    timeout: 10000
+- tapOn:
+    id: rate-4
+    index: 0
+# After rating, the split is revealed as percentages.
+- assertVisible: ".*%.*"
+- tapOn:
+    id: post-card
+    index: 0
+- tapOn:
+    id: comment-input
+- evalScript: ${output.comment = 'E2E comment ' + Date.now()}
+- inputText: ${output.comment}
+- tapOn:
+    id: comment-send
+- extendedWaitUntil:
+    visible: ${output.comment}
+    timeout: 10000

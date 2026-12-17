@@ -53,6 +53,7 @@ export default function SignUp() {
           render={({ field, fieldState }) => (
             <TextField
               label="Email"
+              testID="signup-email"
               autoCapitalize="none"
               autoComplete="email"
               keyboardType="email-address"
@@ -70,6 +71,7 @@ export default function SignUp() {
           render={({ field, fieldState }) => (
             <TextField
               label="Password"
+              testID="signup-password"
               secureTextEntry
               autoComplete="new-password"
               textContentType="newPassword"
@@ -83,7 +85,7 @@ export default function SignUp() {
           )}
         />
         {formError ? <Text tone="danger">{formError}</Text> : null}
-        <Button label="Create account" loading={formState.isSubmitting} onPress={() => void onSubmit()} />
+        <Button testID="signup-submit" label="Create account" loading={formState.isSubmitting} onPress={() => void onSubmit()} />
       </View>
     </Screen>
   );

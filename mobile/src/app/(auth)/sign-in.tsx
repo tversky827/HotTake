@@ -36,6 +36,7 @@ export default function SignIn() {
           render={({ field, fieldState }) => (
             <TextField
               label="Email"
+              testID="signin-email"
               autoCapitalize="none"
               autoComplete="email"
               keyboardType="email-address"
@@ -53,6 +54,7 @@ export default function SignIn() {
           render={({ field, fieldState }) => (
             <TextField
               label="Password"
+              testID="signin-password"
               secureTextEntry
               autoComplete="current-password"
               textContentType="password"
@@ -66,7 +68,7 @@ export default function SignIn() {
           )}
         />
         {formError ? <Text tone="danger">{formError}</Text> : null}
-        <Button label="Sign in" loading={formState.isSubmitting} onPress={() => void onSubmit()} />
+        <Button testID="signin-submit" label="Sign in" loading={formState.isSubmitting} onPress={() => void onSubmit()} />
         <Button label="Forgot password?" variant="ghost" onPress={() => router.push('/(auth)/forgot-password')} />
       </View>
     </Screen>

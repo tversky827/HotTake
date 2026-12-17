@@ -17,10 +17,10 @@ export function Section({ title, children }: { title?: string; children: React.R
 }
 
 export function Row({
-  label, value, onPress, destructive, icon,
-}: { label: string; value?: string; onPress?: () => void; destructive?: boolean; icon?: keyof typeof Ionicons.glyphMap }) {
+  label, value, onPress, destructive, icon, testID,
+}: { label: string; value?: string; onPress?: () => void; destructive?: boolean; icon?: keyof typeof Ionicons.glyphMap; testID?: string }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceAlt }]}>
+    <Pressable testID={testID} onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceAlt }]}>
       {icon ? <Ionicons name={icon} size={19} color={destructive ? colors.danger : colors.textSecondary} /> : null}
       <Text tone={destructive ? 'danger' : 'primary'} style={{ flex: 1 }}>
         {label}

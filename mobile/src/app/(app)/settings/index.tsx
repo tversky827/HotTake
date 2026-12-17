@@ -7,7 +7,7 @@ import { colors, spacing } from '@/theme/tokens';
 import { Row, Section, ToggleRow } from '@/features/settings/Rows';
 import { useSettings, useUpdateSettings } from '@/features/settings/useSettings';
 import { useMe } from '@/features/auth/useMe';
-import { deleteAccount, sendPasswordReset, signOut } from '@/features/auth/authApi';
+import { deleteAccount, isAppleCancel, sendPasswordReset, signOut } from '@/features/auth/authApi';
 import { useAuthStore } from '@/features/auth/authStore';
 import { legalUrls, SUPPORT_EMAIL } from '@/lib/links';
 import { errorMessage } from '@/lib/errors';
@@ -18,6 +18,7 @@ export default function Settings() {
   const update = useUpdateSettings();
   const email = useAuthStore((s) => s.session?.user.email);
   const provider = useAuthStore((s) => s.session?.user.app_metadata?.provider);
+  const isAppleUser = useAuthStore((s) => ((s.session?.user.app_metadata?.providers as string[] | undefined) ?? []).includes('apple'));
   const [deleting, setDeleting] = useState(false);
 
   const confirmDelete = () =>
@@ -32,9 +33,10 @@ export default function Settings() {
           onPress: async () => {
             setDeleting(true);
             try {
-              await deleteAccount();
+              await deleteAccount({ viaApple: provider === 'apple' || isAppleUser });
             } catch (e) {
               setDeleting(false);
+              if (isAppleCancel(e)) return;
               Alert.alert("Couldn't delete account", `${errorMessage(e)}\n\nYou can also email ${SUPPORT_EMAIL}.`);
             }
           },
@@ -90,8 +92,8 @@ export default function Settings() {
       </Section>
 
       <Section>
-        <Row icon="log-out-outline" label="Log out" onPress={() => Alert.alert('Log out?', undefined, [{ text: 'Cancel', style: 'cancel' }, { text: 'Log out', onPress: () => void signOut() }])} />
-        <Row icon="trash-outline" label={deleting ? 'Deleting…' : 'Delete account'} destructive onPress={deleting ? undefined : confirmDelete} />
+        <Row testID="settings-logout" icon="log-out-outline" label="Log out" onPress={() => Alert.alert('Log out?', undefined, [{ text: 'Cancel', style: 'cancel' }, { text: 'Log out', onPress: () => void signOut() }])} />
+        <Row testID="settings-delete-account" icon="trash-outline" label={deleting ? 'Deleting…' : 'Delete account'} destructive onPress={deleting ? undefined : confirmDelete} />
       </Section>
 
       <View style={{ alignItems: 'center', paddingBottom: spacing.huge }}>

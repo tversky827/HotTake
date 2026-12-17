@@ -1,0 +1,35 @@
+# Creates a brand-new account and finishes onboarding. Leaves you on the feed.
+appId: ${APP_ID || 'app.hottake.ios'}
+tags: [subflow]
+---
+- launchApp:
+    clearState: true
+- evalScript: ${output.suffix = Date.now().toString(36)}
+- tapOn:
+    id: auth-email
+- tapOn:
+    id: signup-email
+- inputText: e2e+${output.suffix}@example.com
+- tapOn:
+    id: signup-password
+- inputText: E2e-password-123
+- hideKeyboard
+- tapOn:
+    id: signup-submit
+- extendedWaitUntil:
+    visible:
+      id: onboarding-username
+    timeout: 15000
+- tapOn:
+    id: onboarding-username
+- inputText: e2e_${output.suffix}
+- hideKeyboard
+- tapOn:
+    id: onboarding-next
+- tapOn:
+    id: onboarding-accept
+- tapOn:
+    id: onboarding-finish
+- extendedWaitUntil:
+    visible: For You
+    timeout: 15000

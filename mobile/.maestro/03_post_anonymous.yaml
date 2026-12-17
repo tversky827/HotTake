@@ -1,0 +1,20 @@
+# Critical path: post an anonymous take; it shows "Anonymous (you)", never the username.
+appId: ${APP_ID || 'app.hottake.ios'}
+tags: [critical]
+---
+- runFlow: subflows/sign_in.yaml
+- tapOn:
+    id: tab-create
+- evalScript: ${output.take = 'E2E anonymous take ' + Date.now()}
+- tapOn:
+    id: compose-body
+- inputText: ${output.take}
+- hideKeyboard
+- tapOn: Anonymous
+- tapOn:
+    id: compose-submit
+- tapOn: Latest
+- extendedWaitUntil:
+    visible: ${output.take}
+    timeout: 10000
+- assertVisible: Anonymous \(you\)

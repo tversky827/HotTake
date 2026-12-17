@@ -5,7 +5,14 @@
 // (public AND anonymous), comments, ratings, follows, blocks, notifications,
 // device records and analytics links. Moderation evidence (reports, moderation
 // log) is retained with identity links nulled, as disclosed in the privacy policy.
+//
+// Sign in with Apple users: the app re-authenticates with Apple and sends
+// { appleAuthorizationCode } so the user's Apple tokens can be revoked first
+// (see apple.ts; needs APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_CLIENT_ID,
+// APPLE_PRIVATE_KEY). Revocation failure is logged but never blocks deletion —
+// the user's right to delete comes first.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { appleConfigFromEnv, revokeWithAuthorizationCode, type RevokeResult } from './apple.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -28,6 +35,18 @@ Deno.serve(async (req) => {
   if (userErr || !userData.user) return json({ error: 'not_authenticated' }, 401);
   const userId = userData.user.id;
 
+  const body = (await req.json().catch(() => ({}))) as { appleAuthorizationCode?: unknown };
+  const providers: string[] = userData.user.app_metadata?.providers ?? [userData.user.app_metadata?.provider].filter(Boolean);
+  let apple: RevokeResult | null = null;
+  if (providers.includes('apple')) {
+    const cfg = appleConfigFromEnv((k) => Deno.env.get(k));
+    const code = typeof body.appleAuthorizationCode === 'string' ? body.appleAuthorizationCode : null;
+    if (!cfg) apple = { revoked: false, reason: 'apple_not_configured' };
+    else if (!code) apple = { revoked: false, reason: 'no_authorization_code' };
+    else apple = await revokeWithAuthorizationCode(code, cfg);
+    if (!apple.revoked) console.error('apple token revocation failed', userId, apple.reason);
+  }
+
   const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
 
   // Remove uploaded files under the user's folders.
@@ -44,7 +63,7 @@ Deno.serve(async (req) => {
     console.error('delete-account failed', userId, delErr.message);
     return json({ error: 'delete_failed' }, 500);
   }
-  return json({ ok: true });
+  return json({ ok: true, apple_revoked: apple ? apple.revoked : null });
 });
 
 async function removeFolder(admin: ReturnType<typeof createClient>, bucket: string, folder: string) {

@@ -54,7 +54,7 @@ export const PostCard = memo(function PostCard({ post, expanded, onPress }: Prop
 
   return (
     <View style={[styles.card, expanded && styles.cardExpanded]}>
-      <Pressable onPress={open} disabled={expanded} accessibilityRole="button" accessibilityHint="Opens the take and its discussion">
+      <Pressable testID="post-card" onPress={open} disabled={expanded} accessibilityRole="button" accessibilityHint="Opens the take and its discussion">
         {/* Header */}
         <View style={styles.header}>
           <Pressable onPress={openAuthor} disabled={post.is_anonymous} hitSlop={hitSlop}>
@@ -72,7 +72,7 @@ export const PostCard = memo(function PostCard({ post, expanded, onPress }: Prop
               {timeAgo(post.created_at)} · {post.category_name}
             </Text>
           </View>
-          <Pressable onPress={openMenu} hitSlop={hitSlop} accessibilityLabel="More options">
+          <Pressable testID="post-menu" onPress={openMenu} hitSlop={hitSlop} accessibilityLabel="More options">
             <Ionicons name="ellipsis-horizontal" size={20} color={colors.textTertiary} />
           </Pressable>
         </View>

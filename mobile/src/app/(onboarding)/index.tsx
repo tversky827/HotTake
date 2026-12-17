@@ -104,6 +104,7 @@ export default function OnboardingProfile() {
           render={({ field, fieldState }) => (
             <TextField
               label="Username"
+              testID="onboarding-username"
               autoCapitalize="none"
               autoCorrect={false}
               value={field.value}
@@ -137,7 +138,7 @@ export default function OnboardingProfile() {
             />
           )}
         />
-        <Button label="Next" onPress={() => void onNext()} disabled={uploading} />
+        <Button testID="onboarding-next" label="Next" onPress={() => void onNext()} disabled={uploading} />
         <Button label="Sign out" variant="ghost" onPress={signOut} />
       </View>
     </Screen>

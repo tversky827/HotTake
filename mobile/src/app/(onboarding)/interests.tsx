@@ -73,6 +73,7 @@ export default function OnboardingInterests() {
 
       <Pressable
         style={styles.accept}
+        testID="onboarding-accept"
         accessibilityRole="checkbox"
         accessibilityState={{ checked: accepted }}
         onPress={() => {
@@ -99,7 +100,7 @@ export default function OnboardingInterests() {
           {error}
         </Text>
       ) : null}
-      <Button label={selected.length ? `Start rating takes` : 'Skip and start'} loading={submitting} disabled={!accepted} onPress={finish} />
+      <Button testID="onboarding-finish" label={selected.length ? `Start rating takes` : 'Skip and start'} loading={submitting} disabled={!accepted} onPress={finish} />
     </Screen>
   );
 }

@@ -1,0 +1,6 @@
+# Maestro E2E suite. NOT YET RUN: needs a simulator/emulator build of the app
+# pointed at a Supabase project with email confirmation OFF. See README.md.
+flows:
+  - "*.yaml"
+excludeTags:
+  - subflow

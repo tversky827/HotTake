@@ -1,0 +1,19 @@
+appId: ${APP_ID || 'app.hottake.ios'}
+tags: [subflow]
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: auth-sign-in
+- tapOn:
+    id: signin-email
+- inputText: ${E2E_EMAIL}
+- tapOn:
+    id: signin-password
+- inputText: ${E2E_PASSWORD}
+- hideKeyboard
+- tapOn:
+    id: signin-submit
+- extendedWaitUntil:
+    visible: For You
+    timeout: 15000

@@ -1,0 +1,9 @@
+# Critical path: new user signs up, picks a username, accepts guidelines, lands on the feed.
+appId: ${APP_ID || 'app.hottake.ios'}
+tags: [critical]
+---
+- runFlow: subflows/sign_up_new.yaml
+- assertVisible: Trending
+- tapOn:
+    id: tab-profile
+- assertVisible: "@e2e_${output.suffix}"
