@@ -45,3 +45,7 @@ verify_jwt = true
 # Called by a Database Webhook with a shared secret, not a user JWT.
 [functions.send-push]
 verify_jwt = false
+
+# Called by Database Webhooks with a shared secret, not a user JWT.
+[functions.moderate-content]
+verify_jwt = false

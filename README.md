@@ -48,3 +48,15 @@ cd mobile && npm run typecheck     # TypeScript
 Tiny Vercel project that serves `https://<domain>/t/<id>` when the app isn't installed (with link-preview
 tags) plus the universal-link files. Deploy with `vercel` from `web/` and set the env vars in
 `web/.env.example`. Tests: `cd web && npm test`.
+
+## Admin dashboard (`admin/`)
+```bash
+cd admin && cp .env.example .env.local   # Supabase URL + anon key
+npm install && npm run dev               # http://localhost:3001
+```
+Sign in with a Hot Take account whose `role` is `moderator` or `admin`.
+
+## Automated moderation
+Deploy `supabase/functions/moderate-content`, set `OPENAI_API_KEY` and `MODERATION_WEBHOOK_SECRET`,
+then add Database Webhooks (INSERT) on `posts`, `comments`, `battles`, `battle_participants` pointing at it
+with header `x-webhook-secret`.

@@ -137,3 +137,16 @@ sharing, reporting and moderation for free. This replaces the separate `challeng
 ## Web fallback (`web/`)
 - `api/take.ts` renders `/t/:id` by calling the same `get_post` RPC with the public anon key, so
   anonymity and moderation are enforced by the database, not the page.
+
+## Moderation operations (Phase 4)
+- **Staff never see anonymous authors by default.** Masked in `admin_list_reports`, `admin_review_queue`,
+  `admin_get_content` and `admin_audit_log`. `admin_act_on_author` suspends/bans "whoever wrote this"
+  and logs against the content, so the log stays masked. `admin_reveal_author` is admin-only, needs a
+  reason, and is itself logged.
+- **Automated moderation** is two layers: `private.content_check` (word list, synchronous, before insert)
+  and `moderate-content` → `apply_ml_moderation` (asynchronous, after insert). Decision rules and thresholds
+  live in Postgres; the Edge Function only fetches scores.
+- **Dashboard** (`admin/`) is a plain client of the admin RPCs using the staff member's own session; the UI
+  role check is cosmetic, and Postgres is the authority.
+- **pg_cron** runs `close_due_battles`, `recompute_recent_reputation`, `expire_suspensions`,
+  `notify_daily_debate`, `purge_old_data`.

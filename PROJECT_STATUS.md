@@ -1,6 +1,6 @@
 # Hot Take — Project Status
 
-_Last updated: 2026-12-17 · Phases 1–2 built, Phase 3 built (not device-tested), backend for Phase 4 built_
+_Last updated: 2026-12-18 · Phases 1–4 built; nothing yet run against a live backend or device_
 
 The app has **not been run against a live Supabase project or on a device yet**: no credentials
 exist so far (see "Required credentials"). What *has* been verified is listed under "Testing status".
@@ -62,6 +62,30 @@ It is **not App Store ready**.
   `/.well-known/apple-app-site-association` + `assetlinks.json` generated from env vars. Built for Vercel.
   **Not deployed** (needs the domain and a Vercel account).
 
+### Phase 4 — Moderation & operations ✅ built, ⚠️ not yet run against a live project
+- **Admin dashboard (`admin/`, Next.js 16):** staff-only sign-in with a normal Hot Take account.
+  Pages: Overview (DAU/MAU, D1/D7/D30 retention, session length, content and moderation volume,
+  30-day DAU chart), Reports (open/actioned/dismissed; remove or dismiss), Review queue (approve/remove),
+  Content detail (remove/restore, suspend or ban the author, moderation history), Users (search incl.
+  email; suspend/ban/reinstate; admins: verified/creator/role), Appeals (uphold/overturn), Daily Debates
+  (schedule/edit, warns about unscheduled days in the next 2 weeks), Categories (admins edit), Audit log.
+  It holds **no service-role key**: every action is an `admin_*` RPC that checks the role in Postgres
+  and writes the audit log. Pages are `noindex` and can't be framed.
+- **Anonymity extends to staff.** Report queue, review queue, content detail and the audit log never show
+  who wrote anonymous content. Moderators can still remove it and suspend/ban its author
+  (`admin_act_on_author`) without seeing who that is. Only **admins** can reveal an anonymous author,
+  must write a reason (10+ chars), and every reveal is logged with who and why.
+- **Automated moderation:** `moderate-content` Edge Function (Database Webhooks on posts, comments,
+  battles, battle sides) → OpenAI `omni-moderation-latest` (text + attached image) →
+  `apply_ml_moderation` in Postgres, which owns the rules: severe categories above 90% (child
+  sexualisation above 30%) are removed and the author notified; anything flagged or above 50% goes to
+  the review queue; the rest is untouched. Thresholds are in `app_config`. It never overrides a staff restore,
+  and every decision is logged as a system action. If the provider is down, content stays up.
+- **Scheduled jobs (pg_cron):** close finished battles (5 min), recompute reputation for recently active
+  users (hourly), lift expired suspensions (10 min), Daily Debate notification at 15:00 UTC (opt-out
+  respected, once per user per debate), data retention purge (daily: rate-limit rows 2 days, read
+  notifications 90 days, analytics 13 months).
+
 ### Backend already built for later phases
 - Discover RPCs (trending, controversial, top rated, newest, category filter, trending categories)
   and search (takes + users). **The Discover screen is wired to these.**
@@ -92,8 +116,11 @@ It is **not App Store ready**.
 - **Phase 3 gaps:** battles tab on profiles (`get_user_battles` exists, no UI yet); no share card
   for battles; the web site has no Open Graph *image* yet (text previews only); `/u/:username` on the
   web just shows the landing page.
-- **Daily Debate notifications** ("today's debate is live") need a scheduled job (pg_cron, Phase 4);
-  the notification type and preference already exist.
+- **Phase 4 gaps:** featured/sponsored placements exist in the database but nothing in the app reads
+  them yet, so there's no dashboard page for them; content-detail history only looks at the latest 500
+  audit entries; the Daily Debate fan-out inserts one row per user in a single statement, which is fine
+  for tens of thousands of users but should be batched beyond that; no dashboard view of individual
+  analytics events.
 - **Deep links:** in-app routes `/t/[id]` and `/u/[username]` handle universal links once the app is
   installed; the `web/` site needs deploying on the real domain for universal links to verify.
 - **Phase 4:** web admin dashboard (all admin RPCs exist and are tested; there's no UI yet).
@@ -127,6 +154,10 @@ It is **not App Store ready**.
 | Support email | `mobile/src/lib/links.ts` (`support@hottake.app` placeholder) | App Store requirement |
 | Vercel account (free tier is fine) + DNS for the domain | Deploy `web/`; env vars in `web/.env.example` | Share-link pages + universal links |
 | Apple Team ID | `APPLE_TEAM_ID` on Vercel | apple-app-site-association |
+| OpenAI API key (moderation endpoint is free) | `supabase secrets set OPENAI_API_KEY=…` | Automated moderation |
+| `MODERATION_WEBHOOK_SECRET` (any random string) | `supabase secrets set` + header on the 4 moderation Database Webhooks | Secure the moderation function |
+| Hosting for `admin/` (Vercel works) | `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Admin dashboard |
+| Your own account promoted to admin | SQL: `update profiles set role = 'admin' where username = '<you>';` | First admin (after that, use the dashboard) |
 
 None of these are needed for local development of the database (see tests below).
 
@@ -137,7 +168,10 @@ Migrations in `supabase/migrations/` (apply in order):
 `0600 notifications/push/reports/moderation/appeals/reputation/analytics` · `0700 read API` ·
 `0800 write API` · `0900 admin API` · `1000 RLS & grants` · `1100 storage buckets` ·
 `20261217000100 battle cards` (battle_card type, `get_battle`, richer `get_battles`/`get_user_battles`,
-battle invite/join notifications).
+battle invite/join notifications) · `20261218000100 moderation ops` (masked staff reads, `admin_get_content`,
+`admin_act_on_author`, `admin_reveal_author`, `admin_list_daily_debates`, `admin_list_categories`,
+`apply_ml_moderation`, maintenance functions, pg_cron schedule; new audit actions `ml_review`, `ml_remove`,
+`reveal_author`, `suspension_expired`).
 
 Deviations from the brief (on purpose):
 - `challenges` / `challenge_ratings` → challenges are `posts` with `kind='challenge'` (reuses ratings/comments/moderation).
@@ -160,7 +194,10 @@ Deviations from the brief (on purpose):
 | `09_challenges_battles` — challenge links, battle voting/winner | ✅ 18 |
 | `10_account_deletion` — cascade + legitimate retention | ✅ 9 |
 | `11_battle_cards` — hidden split, effective status, can_join, invites, notifications, anon, blocks | ✅ 25 |
+| `12_moderation_ops` — staff anonymity masking, act-on-author, admin-only logged reveal, ML rules, cron jobs | ✅ 35 |
 | Web share pages (`web/`, `npm test`) — rendering, anonymity, HTML escaping, AASA | ✅ 5 tests |
+| Moderation function helpers (`node --test`) — webhook mapping, image bucket, score normalisation | ✅ 5 tests |
+| Admin dashboard — `tsc`, `next build`, redirect/flash helpers (3 tests), smoke test (signed-out → /login, security headers) | ✅ |
 | Mobile TypeScript (`tsc --noEmit`) | ✅ |
 | Mobile iOS bundle (`expo export --platform ios`) | ✅ |
 | Jest unit + component tests (format, rating math, cache updates, validation, RatingBar, guest gate, battle math, links, share card anonymity) | ✅ 30 tests |
@@ -169,11 +206,13 @@ Deviations from the brief (on purpose):
 
 Not covered by the local tests: real Supabase Auth, Storage policies against the real storage
 schema, Edge Functions (Deno), Realtime, image upload end-to-end, share-card capture (native module),
-and the `web/` handlers against a live Supabase/Vercel deployment.
+the `web/` handlers against a live Supabase/Vercel deployment, the admin dashboard signed in against a
+real project, the OpenAI call, and pg_cron (not available in the local test database; the job
+functions themselves are tested).
 
 ## Next steps
 1. You: create the Supabase project + Apple/Expo accounts and send the values in the table above.
 2. `supabase db push`, deploy functions, run the app in a simulator, then a visual QA pass on the feed, compose and post detail.
 3. Visual QA of the Phase 3 screens on a device (battles voting, share card capture, image upload).
-4. Phase 4: admin dashboard (Next.js on the existing admin RPCs), ML moderation hook, pg_cron jobs.
+4. Deploy `admin/`, set up the moderation webhooks, promote yourself to admin, and run a moderation drill (report → review → remove → appeal).
 5. Phase 5: Maestro E2E flows, performance pass, App Store assets, privacy labels, TestFlight.

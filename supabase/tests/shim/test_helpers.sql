@@ -1,6 +1,6 @@
 -- Test helpers (loaded after migrations; test-only).
 create schema if not exists tests;
-grant usage on schema tests to anon, authenticated;
+grant usage on schema tests to anon, authenticated, service_role;
 
 -- Create an auth user (+ profile via trigger). Optionally onboard them.
 create or replace function tests.create_user(p_username text, p_onboard boolean default true, p_age interval default '7 days')
@@ -52,4 +52,4 @@ begin
   raise exception 'ASSERTION FAILED: % (expected an error, none raised)', p_msg;
 end $$;
 
-grant execute on all functions in schema tests to anon, authenticated;
+grant execute on all functions in schema tests to anon, authenticated, service_role;

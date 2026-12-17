@@ -12,3 +12,8 @@ coverage/
 .DS_Store
 supabase/.temp/
 supabase/.branches/
+
+# Next.js admin
+.next/
+*.tsbuildinfo
+.vercel/
