@@ -39,10 +39,23 @@ The app uses native modules (Sign in with Apple, SecureStore, notifications), so
 ## Tests
 
 ```bash
-./supabase/scripts/db-test.sh      # migrations + 11 SQL security suites on a throwaway Postgres
+./supabase/scripts/db-test.sh      # migrations + 13 SQL security/behaviour suites on a throwaway Postgres
+./supabase/scripts/db-perf.sh      # load ~2M ratings of synthetic data and time the hot queries
+node --experimental-strip-types --test supabase/functions/*/*.test.ts   # Edge Function helpers
 cd mobile && npm test              # Jest unit + component tests
-cd mobile && npm run typecheck     # TypeScript
+cd mobile && npm run typecheck && npm run lint
 ```
+All of these run in GitHub Actions (`.github/workflows/ci.yml`) on every push.
+End-to-end flows (Maestro) live in `mobile/.maestro/` and need a simulator build; see the README there.
+
+## App Store
+`docs/APP_STORE.md` has the privacy-label and age-rating answers, the review notes and the release
+checklist. Icons are generated from the flame mark with `node mobile/scripts/generate-icons.mjs`.
+Draft legal pages: `web/public/{privacy,terms,guidelines}.html` (pending legal review).
+
+## Account deletion & Sign in with Apple
+`delete-account` revokes Apple tokens for Apple users. Set `APPLE_TEAM_ID`, `APPLE_KEY_ID`,
+`APPLE_CLIENT_ID` (the bundle id) and `APPLE_PRIVATE_KEY` (.p8 contents) as function secrets.
 
 ## Share-link website (`web/`)
 Tiny Vercel project that serves `https://<domain>/t/<id>` when the app isn't installed (with link-preview

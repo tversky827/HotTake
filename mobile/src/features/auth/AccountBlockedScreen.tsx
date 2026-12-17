@@ -51,7 +51,7 @@ export function AccountBlockedScreen({ status }: { status: 'banned' | 'deleted' 
             />
           </>
         ) : null}
-        {sent ? <Text tone="success">Appeal sent. We'll review it as soon as possible.</Text> : null}
+        {sent ? <Text tone="success">Appeal sent. We’ll review it as soon as possible.</Text> : null}
         <Button label="Contact support" variant="secondary" onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} />
         <Button label="Sign out" variant="ghost" onPress={signOut} />
       </View>

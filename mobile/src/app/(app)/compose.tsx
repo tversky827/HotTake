@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, TextInput, type TextInputInstance, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -40,27 +40,20 @@ export default function Compose() {
   const debateMode = !!debateParam && !challenge && debate.data?.id === debateParam;
 
   const [body, setBody] = useState('');
-  const [categoryId, setCategoryId] = useState<number | null>(null);
-  const [anonymous, setAnonymous] = useState(false);
+  // null = not chosen yet, so the defaults below apply (derived, not synced via effects).
+  const [pickedCategoryId, setCategoryId] = useState<number | null>(null);
+  const [pickedAnonymous, setAnonymous] = useState<boolean | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [stance, setStance] = useState<Stance | null>(null);
   const [image, setImage] = useState<PickedImage | null>(null);
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkText, setLinkText] = useState('');
-  const touchedVisibility = useRef(false);
   const inputRef = useRef<TextInputInstance>(null);
 
-  // Apply the user's default posting identity once settings load.
-  useEffect(() => {
-    if (settings.data && !touchedVisibility.current) setAnonymous(settings.data.default_post_visibility === 'anonymous');
-  }, [settings.data]);
+  // Posting identity defaults to the user's setting until they pick one.
+  const anonymous = pickedAnonymous ?? settings.data?.default_post_visibility === 'anonymous';
   // A challenge defaults to the original's category; a debate answer to the debate's.
-  useEffect(() => {
-    if (original.data && categoryId == null) setCategoryId(original.data.category_id);
-  }, [original.data, categoryId]);
-  useEffect(() => {
-    if (debateMode && debate.data?.category_id && categoryId == null) setCategoryId(debate.data.category_id);
-  }, [debateMode, debate.data, categoryId]);
+  const categoryId = pickedCategoryId ?? original.data?.category_id ?? (debateMode ? debate.data?.category_id : null) ?? null;
 
   const trimmed = body.trim();
   const remaining = MAX_LENGTH - body.length;
@@ -138,7 +131,7 @@ export default function Compose() {
           {challenge && original.data ? (
             <View style={styles.quote}>
               <Text variant="micro" tone="tertiary">
-                YOU'RE CHALLENGING
+                YOU’RE CHALLENGING
               </Text>
               <Text tone="secondary" numberOfLines={4}>
                 {original.data.body}
@@ -149,7 +142,7 @@ export default function Compose() {
           {debateMode && debate.data ? (
             <View style={styles.quote}>
               <Text variant="micro" tone="tertiary">
-                TODAY'S DEBATE
+                TODAY’S DEBATE
               </Text>
               <Text variant="bodyStrong">{debate.data.question}</Text>
               <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm }}>
@@ -239,7 +232,6 @@ export default function Compose() {
               title="Public"
               subtitle="Shows your name. Appears on your profile."
               onPress={() => {
-                touchedVisibility.current = true;
                 setAnonymous(false);
               }}
             />
@@ -249,7 +241,6 @@ export default function Compose() {
               title="Anonymous"
               subtitle="Hides your identity from everyone. Same rules apply."
               onPress={() => {
-                touchedVisibility.current = true;
                 setAnonymous(true);
               }}
             />

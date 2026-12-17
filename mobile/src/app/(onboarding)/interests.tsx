@@ -83,7 +83,7 @@ export default function OnboardingInterests() {
       >
         <Ionicons name={accepted ? 'checkbox' : 'square-outline'} size={24} color={accepted ? colors.accent : colors.textSecondary} />
         <Text tone="secondary" style={{ flex: 1 }}>
-          I'm 13 or older and agree to the{' '}
+          I’m 13 or older and agree to the{' '}
           <Text tone="primary" onPress={() => Linking.openURL(legalUrls.guidelines)}>
             Community Guidelines
           </Text>{' '}

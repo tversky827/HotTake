@@ -62,7 +62,7 @@ export const CommentComposer = forwardRef<TextInputInstance, Props>(function Com
         </View>
       ) : anonymousOp ? (
         <Text variant="caption" tone="tertiary" style={{ marginBottom: spacing.xs }}>
-          Your comments here appear as "Anonymous (OP)".
+          Your comments here appear as “Anonymous (OP)”.
         </Text>
       ) : null}
       <View style={styles.row}>

@@ -1,6 +1,6 @@
 # Hot Take — Project Status
 
-_Last updated: 2026-12-18 · Phases 1–4 built; nothing yet run against a live backend or device_
+_Last updated: 2026-12-17 · Phases 1–5 built; nothing yet run against a live backend or device_
 
 The app has **not been run against a live Supabase project or on a device yet**: no credentials
 exist so far (see "Required credentials"). What *has* been verified is listed under "Testing status".
@@ -86,6 +86,35 @@ It is **not App Store ready**.
   respected, once per user per debate), data retention purge (daily: rate-limit rows 2 days, read
   notifications 90 days, analytics 13 months).
 
+### Phase 5 — Hardening & launch prep ✅ built, ⚠️ device/E2E runs still pending
+- **Performance:** `supabase/scripts/db-perf.sh` loads a synthetic dataset (default 20k users,
+  210k posts, ~2M ratings, 300k comments) and times 24 hot read paths (median of 5). Fixes in
+  `20261219000100_performance.sql`: feeds/profile/leaderboard queries now use matching indexes
+  (Latest feed **1.5 s → 19 ms**, Top Takes leaderboard **295 ms → 19 ms** weekly / 3 ms all-time,
+  user profile takes 75 → 12 ms) and For You ranks a bounded candidate pool (~42 ms). Results are in
+  "Testing status". New SQL test `13_feeds_pagination` checks the rewrites are still *correct*
+  (cursor paging has no gaps or duplicates, visibility rules hold, leaderboard eligibility works).
+  The app's feed list was already tuned (memoised cards, windowing, clipped subviews).
+- **Sign in with Apple token revocation:** on Delete account, Apple users re-authenticate (the
+  Apple sheet). `delete-account` exchanges the authorization code and calls Apple's `/auth/revoke`
+  with an ES256 client-secret JWT. A failed revocation is logged but never blocks deletion.
+  Needs the Apple key (see credentials).
+- **E2E:** stable `testID`s on the critical screens plus six Maestro flows in `mobile/.maestro/`
+  (sign-up + onboarding, rate + comment, anonymous post, report, signed-out share link, delete
+  account). **They are written but not yet run.** They need a simulator build.
+- **CI:** `.github/workflows/ci.yml` runs all 13 SQL suites on Postgres 16, a seed + perf smoke
+  test, the Edge Function unit tests, mobile typecheck/lint/jest/iOS bundle export, web tests, and
+  admin typecheck/tests/build. It passed on GitHub Actions for commit `bc6cd38`.
+- **App Store prep:** real app icon, splash and Android adaptive/monochrome icons generated from the
+  flame mark (`node mobile/scripts/generate-icons.mjs`). Draft Privacy Policy, Terms and Community
+  Guidelines served at `/privacy`, `/terms`, `/guidelines` on `web/`. They are marked **DRAFT —
+  pending legal review**, have placeholders to fill in, and were written to match how the code
+  actually handles data. `docs/APP_STORE.md` has the App Privacy label answers, age-rating answers,
+  App Review notes (UGC guideline 1.2 safeguards, anonymity, deletion), description/keywords,
+  screenshot list, blocking items and a full release checklist. The iOS privacy manifest declares no tracking.
+- Lint (`expo lint`) now has 0 errors. Compose derives its default identity/category instead of
+  syncing them with effects.
+
 ### Backend already built for later phases
 - Discover RPCs (trending, controversial, top rated, newest, category filter, trending categories)
   and search (takes + users). **The Discover screen is wired to these.**
@@ -123,22 +152,19 @@ It is **not App Store ready**.
   analytics events.
 - **Deep links:** in-app routes `/t/[id]` and `/u/[username]` handle universal links once the app is
   installed; the `web/` site needs deploying on the real domain for universal links to verify.
-- **Phase 4:** web admin dashboard (all admin RPCs exist and are tested; there's no UI yet).
-  Scheduling `private.close_due_battles()` and reputation recompute via pg_cron.
-- **Phase 5:** E2E tests (Maestro) for the critical flows, performance profiling on devices,
-  App Store assets (final icon/screenshots), privacy policy/terms/guidelines pages.
-- Sign in with Apple **account deletion token revocation** (Apple requires revoking the Apple
-  refresh token on deletion; needs the Apple key, see credentials).
+- **Phase 5 gaps:** Maestro flows not yet run; no on-device performance profiling (needs a device);
+  App Store screenshots (need a running build); legal pages need a lawyer's review and placeholders
+  filled in; no crash reporting (e.g. Sentry). If you add one, update the privacy label.
 
 ## Known issues / risks
 - Not yet run on a device or simulator (this environment has no macOS). The JS bundle compiles for
   iOS (`expo export`) and typechecks, but layout, keyboard handling and animations need a visual pass.
 - The For You feed's keyset cursor includes viewer-dependent boosts. Rating while scrolling can shift
   items between pages. The client de-duplicates, but a post can occasionally be skipped.
-- `content_check` is a small term list plus heuristics. Production needs an ML moderation
-  service (e.g. OpenAI moderation or Hive) called from an Edge Function, and image moderation.
-- Placeholder app icon/splash (Expo defaults) — the flame mark in `Wordmark.tsx` is the concept.
-- Legal URLs point at `https://hottake.app/{terms,privacy,guidelines}`, which don't exist yet.
+- `content_check` is a small term list plus heuristics. The OpenAI moderation layer (Phase 4) only
+  runs once `OPENAI_API_KEY` and the webhooks are configured.
+- The legal pages exist in `web/` but aren't live until `web/` is deployed on the real domain.
+- `expo lint` reports 19 style warnings (no errors).
 - Jest needs `--forceExit` (a TanStack Query GC timer outlives the tests); harmless.
 
 ## Required credentials / accounts (what I need from you)
@@ -157,6 +183,10 @@ It is **not App Store ready**.
 | OpenAI API key (moderation endpoint is free) | `supabase secrets set OPENAI_API_KEY=…` | Automated moderation |
 | `MODERATION_WEBHOOK_SECRET` (any random string) | `supabase secrets set` + header on the 4 moderation Database Webhooks | Secure the moderation function |
 | Hosting for `admin/` (Vercel works) | `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Admin dashboard |
+| Sign in with Apple key: Key ID + `.p8` file (Apple Developer → Keys → enable Sign in with Apple), plus Team ID | `supabase secrets set APPLE_TEAM_ID=… APPLE_KEY_ID=… APPLE_CLIENT_ID=app.hottake.ios APPLE_PRIVATE_KEY="$(cat AuthKey_XXXX.p8)"` | Revoke Apple tokens on account deletion (App Store requirement) |
+| App Store Connect app record id | `mobile/eas.json` → `ascAppId` | `eas submit` |
+| Demo account for App Review | App Store Connect → App Review Information | Reviewers must be able to sign in |
+| Lawyer review of the legal drafts | `web/public/{privacy,terms,guidelines}.html` | Placeholders: company name, address, jurisdiction, effective date |
 | Your own account promoted to admin | SQL: `update profiles set role = 'admin' where username = '<you>';` | First admin (after that, use the dashboard) |
 
 None of these are needed for local development of the database (see tests below).
@@ -171,7 +201,8 @@ Migrations in `supabase/migrations/` (apply in order):
 battle invite/join notifications) · `20261218000100 moderation ops` (masked staff reads, `admin_get_content`,
 `admin_act_on_author`, `admin_reveal_author`, `admin_list_daily_debates`, `admin_list_categories`,
 `apply_ml_moderation`, maintenance functions, pg_cron schedule; new audit actions `ml_review`, `ml_remove`,
-`reveal_author`, `suspension_expired`).
+`reveal_author`, `suspension_expired`) · `20261219000100 performance` (live-post indexes, index-friendly
+`get_feed`/`get_user_posts`/`get_leaderboard`, For You candidate pool, faster `admin_metrics`).
 
 Deviations from the brief (on purpose):
 - `challenges` / `challenge_ratings` → challenges are `posts` with `kind='challenge'` (reuses ratings/comments/moderation).
@@ -195,14 +226,32 @@ Deviations from the brief (on purpose):
 | `10_account_deletion` — cascade + legitimate retention | ✅ 9 |
 | `11_battle_cards` — hidden split, effective status, can_join, invites, notifications, anon, blocks | ✅ 25 |
 | `12_moderation_ops` — staff anonymity masking, act-on-author, admin-only logged reveal, ML rules, cron jobs | ✅ 35 |
+| `13_feeds_pagination` — cursor paging (no gaps/dupes), under-review visibility, profile anon filtering, For You follows, leaderboard eligibility + anonymity | ✅ 13 |
 | Web share pages (`web/`, `npm test`) — rendering, anonymity, HTML escaping, AASA | ✅ 5 tests |
 | Moderation function helpers (`node --test`) — webhook mapping, image bucket, score normalisation | ✅ 5 tests |
+| Apple revocation (`node --test`) — ES256 JWT verified with the public key, claims, code→token→revoke calls, failure handling | ✅ 4 tests |
+| Mobile lint (`expo lint`) | ✅ 0 errors (19 warnings) |
+| GitHub Actions CI (all of the above on a clean runner) | ✅ passed on `bc6cd38` |
 | Admin dashboard — `tsc`, `next build`, redirect/flash helpers (3 tests), smoke test (signed-out → /login, security headers) | ✅ |
 | Mobile TypeScript (`tsc --noEmit`) | ✅ |
 | Mobile iOS bundle (`expo export --platform ios`) | ✅ |
 | Jest unit + component tests (format, rating math, cache updates, validation, RatingBar, guest gate, battle math, links, share card anonymity) | ✅ 30 tests |
 | Device / simulator run | ❌ not yet (needs macOS + credentials) |
-| E2E critical flows | ❌ not yet |
+| E2E critical flows (Maestro) | ⚠️ written, not yet run (needs a simulator build) |
+
+**Load benchmarks** (`db-perf.sh`, local Postgres 16, 20k users / 210k posts / ~2M ratings / 300k
+comments, median of 5, ms). These are database-only timings: network latency on a real project comes on top.
+
+| Query | ms | Query | ms |
+|---|---|---|---|
+| For You feed | 42 | Post detail | 6.5 |
+| Trending feed | 20 | Comments page | 8 |
+| Latest feed | 19 | User profile takes | 12 |
+| Following feed | 29 | Notifications | 0.3 |
+| Discover tabs | ~18 | Search takes / users | 70 / 4 |
+| Top Takes weekly / all-time | 19 / 3 | Trending categories | 27 |
+| Most active weekly | 96 | Top debaters | 156 |
+| Rate a post (write) | 1.4 | Admin metrics | ~700 |
 
 Not covered by the local tests: real Supabase Auth, Storage policies against the real storage
 schema, Edge Functions (Deno), Realtime, image upload end-to-end, share-card capture (native module),
@@ -215,4 +264,5 @@ functions themselves are tested).
 2. `supabase db push`, deploy functions, run the app in a simulator, then a visual QA pass on the feed, compose and post detail.
 3. Visual QA of the Phase 3 screens on a device (battles voting, share card capture, image upload).
 4. Deploy `admin/`, set up the moderation webhooks, promote yourself to admin, and run a moderation drill (report → review → remove → appeal).
-5. Phase 5: Maestro E2E flows, performance pass, App Store assets, privacy labels, TestFlight.
+5. Run the Maestro flows on a simulator build and fix any selectors; profile scrolling on a real iPhone.
+6. Legal review of the drafts, take screenshots, then follow the release checklist in `docs/APP_STORE.md` → TestFlight.

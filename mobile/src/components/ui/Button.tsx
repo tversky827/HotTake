@@ -43,8 +43,8 @@ export function Button({
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!isDisabled, busy: !!loading }}
       disabled={isDisabled}
-      onPressIn={() => (scale.value = withSpring(0.97, { damping: 20, stiffness: 400 }))}
-      onPressOut={() => (scale.value = withSpring(1, { damping: 20, stiffness: 400 }))}
+      onPressIn={() => scale.set(withSpring(0.97, { damping: 20, stiffness: 400 }))}
+      onPressOut={() => scale.set(withSpring(1, { damping: 20, stiffness: 400 }))}
       onPress={(e) => {
         haptics.tap();
         onPress?.(e);

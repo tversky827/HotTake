@@ -19,7 +19,7 @@ export default function MyAnonymousTakes() {
         fetchPage={(c) => api.getUserPosts(id, 'take', true, c)}
         header={
           <Text variant="caption" tone="tertiary" style={{ padding: spacing.lg }}>
-            Only you can see this list. These takes never appear on your profile and other people can't tell they're yours.
+            Only you can see this list. These takes never appear on your profile and other people can’t tell they’re yours.
           </Text>
         }
         empty={{ title: 'No anonymous takes', message: 'Choose "Anonymous" when posting to hide your identity.', actionLabel: 'Post a take', onAction: () => router.push('/compose') }}

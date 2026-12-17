@@ -29,6 +29,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       NSCameraUsageDescription: 'Hot Take uses the camera so you can take a profile picture.',
     },
     privacyManifests: {
+      // No IDFA, no ad SDKs, no cross-app tracking (see docs/APP_STORE.md).
+      NSPrivacyTracking: false,
       NSPrivacyAccessedAPITypes: [
         { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryUserDefaults', NSPrivacyAccessedAPITypeReasons: ['CA92.1'] },
       ],

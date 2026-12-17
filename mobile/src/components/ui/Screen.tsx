@@ -50,7 +50,7 @@ export function OfflineBanner() {
   return (
     <View style={styles.banner} accessibilityLiveRegion="polite">
       <Ionicons name="cloud-offline" size={14} color={colors.text} />
-      <Text variant="caption">You're offline — showing saved content</Text>
+      <Text variant="caption">You’re offline — showing saved content</Text>
     </View>
   );
 }

@@ -54,6 +54,7 @@ jobs:
           cache-dependency-path: mobile/package-lock.json
       - run: npm ci
       - run: npm run typecheck
+      - run: npm run lint
       - run: npm test -- --ci
       # Placeholder public config so the bundle builds; no secrets needed.
       - name: Export JS bundle

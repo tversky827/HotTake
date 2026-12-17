@@ -99,7 +99,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
     <View style={styles.state}>
       <Ionicons name="cloud-offline-outline" size={36} color={colors.textTertiary} />
       <Text variant="heading" align="center">
-        Couldn't load this
+        Couldn’t load this
       </Text>
       <Text tone="secondary" align="center">
         {message}
