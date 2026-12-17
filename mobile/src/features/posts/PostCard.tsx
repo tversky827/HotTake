@@ -15,6 +15,8 @@ import { useRatePost } from './useRatePost';
 import { shareTake } from './share';
 import { distribution } from './ratingMath';
 import { removePostEverywhere } from './postCache';
+import { useRequireAccount } from '@/features/guest/useRequireAccount';
+import { GUEST_REASONS } from '@/features/guest/SignInPrompt';
 
 type Props = { post: Post; expanded?: boolean; onPress?: () => void };
 
@@ -25,9 +27,15 @@ export const PostCard = memo(function PostCard({ post, expanded, onPress }: Prop
   const [menu, setMenu] = useState(false);
   const [reporting, setReporting] = useState(false);
 
+  const { guard } = useRequireAccount();
+
   const onRate = useCallback((value: Rating) => rate.mutate({ post, value }), [rate, post]);
-  const open = onPress ?? (() => router.push(`/post/${post.id}`));
-  const openAuthor = () => post.author_username && router.push(`/user/${post.author_username}`);
+  const open = guard(GUEST_REASONS.navigate, onPress ?? (() => router.push(`/post/${post.id}`)));
+  const openAuthor = guard(GUEST_REASONS.navigate, () => post.author_username && router.push(`/user/${post.author_username}`));
+  const openMenu = guard(GUEST_REASONS.report, () => setMenu(true));
+  const challenge = guard(GUEST_REASONS.challenge, () =>
+    post.is_mine ? router.push(`/post/${post.id}`) : router.push({ pathname: '/compose', params: { challenge: post.id } }),
+  );
   const divisive = controversyLabel(post.controversy);
 
   const runAndClose = (fn: () => Promise<void>, successMsg?: string) => async () => {
@@ -60,7 +68,7 @@ export const PostCard = memo(function PostCard({ post, expanded, onPress }: Prop
               {timeAgo(post.created_at)} · {post.category_name}
             </Text>
           </View>
-          <Pressable onPress={() => setMenu(true)} hitSlop={hitSlop} accessibilityLabel="More options">
+          <Pressable onPress={openMenu} hitSlop={hitSlop} accessibilityLabel="More options">
             <Ionicons name="ellipsis-horizontal" size={20} color={colors.textTertiary} />
           </Pressable>
         </View>
@@ -77,7 +85,7 @@ export const PostCard = memo(function PostCard({ post, expanded, onPress }: Prop
 
         {/* Challenged original */}
         {post.kind === 'challenge' && post.parent_body ? (
-          <Pressable style={styles.quote} onPress={() => router.push(`/post/${post.parent_post_id}`)}>
+          <Pressable style={styles.quote} onPress={guard(GUEST_REASONS.navigate, () => router.push(`/post/${post.parent_post_id}`))}>
             <Text variant="micro" tone="tertiary">
               CHALLENGING
             </Text>
@@ -105,17 +113,17 @@ export const PostCard = memo(function PostCard({ post, expanded, onPress }: Prop
         dist={distribution(post)}
         disabled={post.is_mine}
         expanded={expanded}
-        onRate={onRate}
+        onRate={guard(GUEST_REASONS.rate, onRate)}
       />
 
       {/* Footer */}
       <View style={styles.footer}>
-        <FooterAction icon="chatbubble-outline" label={compactNumber(post.comment_count)} a11y="Comments" onPress={open} />
+        <FooterAction icon="chatbubble-outline" label={compactNumber(post.comment_count)} a11y="Comments" onPress={expanded ? guard(GUEST_REASONS.comment, () => {}) : open} />
         <FooterAction
           icon="flash-outline"
           label={post.challenge_count > 0 ? `${compactNumber(post.challenge_count)} Challenge${post.challenge_count === 1 ? '' : 's'}` : 'Challenge'}
           a11y="Challenge this take"
-          onPress={() => (post.is_mine ? open() : router.push({ pathname: '/compose', params: { challenge: post.id } }))}
+          onPress={challenge}
           accent
         />
         <View style={{ flex: 1 }} />

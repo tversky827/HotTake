@@ -7,6 +7,9 @@ select tests.create_user('bob') as bob \gset
 set role authenticated;
 select tests.claims(:'alice');
 select public.create_post('Pineapple belongs on pizza.', 1::smallint, false) as post \gset
+select tests.claims(:'bob');
+select public.create_comment('Absolutely not.', :'post') as comment \gset
+select tests.claims(:'alice');
 
 -- ---- signed-in user, direct table access ----
 select tests.claims(:'bob');
@@ -56,4 +59,13 @@ select tests.throws($$select public.create_post('x', 1::smallint)$$, null, 'anon
 select tests.throws($$select * from public.rate_post('$$ || :'post' || $$', 5::smallint)$$, null, 'anon cannot rate');
 select tests.ok((select count(*) from public.get_feed('latest')) = 1, 'anon can browse the feed');
 select tests.ok((select author_username from public.get_post(:'post')) = 'alice', 'anon sees public author');
+-- Shared-link guest view: read the take, its challenges and its debate; nothing else.
+select tests.ok((select count(*) from public.get_comments(:'post')) = 1, 'anon can read comments on a shared take');
+select tests.ok((select count(*) from public.get_challenges(:'post')) = 0, 'anon can read challenges on a shared take');
+select tests.ok((select bool_and(not is_mine and not liked_by_me) from public.get_comments(:'post')), 'anon gets false (not null) per-user flags on comments');
+select tests.ok((select is_mine = false from public.get_post(:'post')), 'anon gets is_mine = false on posts');
+select tests.throws($$select public.create_comment('drive-by', '$$ || :'post' || $$')$$, null, 'anon cannot comment');
+select tests.throws($$select public.toggle_comment_like('$$ || :'comment' || $$')$$, null, 'anon cannot like comments');
+select tests.throws($$select public.follow_user('$$ || :'alice' || $$')$$, null, 'anon cannot follow');
+select tests.throws($$select public.report_content('post', '$$ || :'post' || $$', 'spam')$$, null, 'anon cannot report');
 reset role;

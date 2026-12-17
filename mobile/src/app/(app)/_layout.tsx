@@ -1,4 +1,6 @@
-import { Stack } from 'expo-router';
+import { useEffect } from 'react';
+import { router, Stack } from 'expo-router';
+import { useGuestStore } from '@/features/guest/guestStore';
 import { colors } from '@/theme/tokens';
 import { usePushRegistration } from '@/features/notifications/usePush';
 import { useNotificationsRealtime } from '@/features/notifications/useRealtime';
@@ -6,6 +8,13 @@ import { useNotificationsRealtime } from '@/features/notifications/useRealtime';
 export default function AppLayout() {
   usePushRegistration();
   useNotificationsRealtime();
+
+  // Came in through a shared link before signing in? Take them there now.
+  const takeReturnTo = useGuestStore((s) => s.takeReturnTo);
+  useEffect(() => {
+    const href = takeReturnTo();
+    if (href) setTimeout(() => router.push(href as never), 0);
+  }, [takeReturnTo]);
   return (
     <Stack
       screenOptions={{

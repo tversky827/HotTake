@@ -12,6 +12,8 @@ import { compactNumber, timeAgo } from '@/lib/format';
 import { errorMessage } from '@/lib/errors';
 import { haptics } from '@/lib/haptics';
 import { ReportSheet } from '@/features/safety/ReportSheet';
+import { useRequireAccount } from '@/features/guest/useRequireAccount';
+import { GUEST_REASONS } from '@/features/guest/SignInPrompt';
 
 type Props = { comment: CommentCard; onReply: (c: CommentCard) => void; nested?: boolean };
 
@@ -23,6 +25,7 @@ export const CommentItem = memo(function CommentItem({ comment, onReply, nested 
   const [liked, setLiked] = useState(comment.liked_by_me);
   const [likes, setLikes] = useState(comment.like_count);
 
+  const { guard } = useRequireAccount();
   const replies = useQuery({ queryKey: qk.replies(comment.id), queryFn: () => api.getReplies(comment.id), enabled: showReplies });
 
   const like = useMutation({
@@ -45,7 +48,7 @@ export const CommentItem = memo(function CommentItem({ comment, onReply, nested 
     : comment.is_anonymous
       ? comment.is_op ? 'Anonymous (OP)' : 'Anonymous'
       : comment.author_display_name ?? comment.author_username;
-  const openAuthor = () => !comment.is_anonymous && comment.author_username && router.push(`/user/${comment.author_username}`);
+  const openAuthor = guard(GUEST_REASONS.navigate, () => !comment.is_anonymous && comment.author_username && router.push(`/user/${comment.author_username}`));
 
   return (
     <View style={[styles.row, nested && styles.nested]}>
@@ -64,7 +67,7 @@ export const CommentItem = memo(function CommentItem({ comment, onReply, nested 
           </Text>
           <View style={{ flex: 1 }} />
           {!comment.is_deleted ? (
-            <Pressable onPress={() => setMenu(true)} hitSlop={hitSlop} accessibilityLabel="Comment options">
+            <Pressable onPress={guard(GUEST_REASONS.report, () => setMenu(true))} hitSlop={hitSlop} accessibilityLabel="Comment options">
               <Ionicons name="ellipsis-horizontal" size={16} color={colors.textTertiary} />
             </Pressable>
           ) : null}
@@ -74,7 +77,7 @@ export const CommentItem = memo(function CommentItem({ comment, onReply, nested 
         </Text>
         {!comment.is_deleted ? (
           <View style={styles.actions}>
-            <Pressable onPress={() => !comment.is_mine && like.mutate()} hitSlop={hitSlop} style={styles.action} accessibilityLabel={liked ? 'Unlike' : 'Like'} disabled={comment.is_mine}>
+            <Pressable onPress={guard(GUEST_REASONS.like, () => !comment.is_mine && like.mutate())} hitSlop={hitSlop} style={styles.action} accessibilityLabel={liked ? 'Unlike' : 'Like'} disabled={comment.is_mine}>
               <Ionicons name={liked ? 'heart' : 'heart-outline'} size={15} color={liked ? colors.accent : colors.textTertiary} />
               {likes > 0 ? (
                 <Text variant="caption" tone="tertiary">
@@ -82,7 +85,7 @@ export const CommentItem = memo(function CommentItem({ comment, onReply, nested 
                 </Text>
               ) : null}
             </Pressable>
-            <Pressable onPress={() => onReply(comment)} hitSlop={hitSlop} accessibilityLabel="Reply">
+            <Pressable onPress={guard(GUEST_REASONS.comment, () => onReply(comment))} hitSlop={hitSlop} accessibilityLabel="Reply">
               <Text variant="caption" tone="tertiary" style={{ fontWeight: '700' }}>
                 Reply
               </Text>

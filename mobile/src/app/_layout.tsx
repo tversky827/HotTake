@@ -122,6 +122,9 @@ function AuthGate() {
         <Stack.Screen name="reset-password" />
       </Stack.Protected>
       <Stack.Screen name="auth/callback" />
+      {/* Shared-link landing routes; they handle signed-in and signed-out themselves. */}
+      <Stack.Screen name="t/[id]" />
+      <Stack.Screen name="u/[username]" />
     </Stack>
   );
 }

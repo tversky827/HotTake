@@ -65,7 +65,7 @@ select
   case when p.is_anonymous then null else a.display_name end        as author_display_name,
   case when p.is_anonymous then null else a.avatar_path end         as author_avatar_path,
   case when p.is_anonymous then false else a.is_verified end        as author_is_verified,
-  (p.author_id = auth.uid())                                        as is_mine,
+  coalesce(p.author_id = auth.uid(), false)                        as is_mine,
   s.rating_count,
   round(s.avg_rating, 2)                                            as avg_rating,
   s.r1, s.r2, s.r3, s.r4, s.r5,
@@ -484,7 +484,7 @@ select
   case when c.is_anonymous or c.deleted_at is not null then null else a.display_name end         as author_display_name,
   case when c.is_anonymous or c.deleted_at is not null then null else a.avatar_path end          as author_avatar_path,
   case when c.is_anonymous or c.deleted_at is not null then false else a.is_verified end         as author_is_verified,
-  (c.author_id = auth.uid()) as is_mine,
+  coalesce(c.author_id = auth.uid(), false) as is_mine,
   -- "OP" badge: comment author wrote the post. For anonymous posts this only
   -- reveals that an anonymous comment is from the anonymous OP — by design.
   (p.author_id is not null and c.author_id = p.author_id) as is_op,

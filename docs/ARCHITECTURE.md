@@ -111,3 +111,13 @@ sharing, reporting and moderation for free. This replaces the separate `challeng
 * **Zustand** for auth session and onboarding draft.
 * NetInfo drives TanStack's `onlineManager`; AppState drives `focusManager` and token refresh.
 * Sessions are stored in the Keychain via a chunked SecureStore adapter.
+
+## Signed-out visitors (shared links)
+- `/t/[id]` (root, outside the auth guards) renders a read-only take for signed-out visitors and
+  redirects signed-in users to `/post/[id]`. `/u/[username]` does the same for profiles, but
+  signed-out visitors go to sign in.
+- `useRequireAccount().guard(reason, fn)` wraps every action in `PostCard` / `CommentItem`. When
+  signed out it opens `SignInPrompt` instead of running `fn`. This is UX only; the anon role
+  can't execute any write RPC.
+- `guestStore.returnTo` remembers the take; `(app)/_layout` consumes it once the user is signed in
+  and onboarded.

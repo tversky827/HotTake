@@ -55,14 +55,23 @@ It is **not App Store ready**.
 - First-party analytics events with server-side opt-out.
 - Edge Functions: `delete-account`, `send-push` (Expo push via DB webhook), `upload-anon-image`.
 
+## Decisions made
+- **Bundle id: `app.hottake.ios`** (decided 2026-12-17). The bundle id is the app's permanent internal
+  identifier with Apple; users never see it. It doesn't need to match a domain you own. Set via `IOS_BUNDLE_ID`.
+- **Signed-out share links (decided 2026-12-17):** a signed-out visitor who opens a shared take sees that
+  take, its top challenges and the first page of comments, read-only. Rating, commenting, liking,
+  challenging, reporting, opening a profile or another take, or loading more comments shows a sign-in
+  sheet. After sign-up/sign-in (and onboarding) they are returned to the take. Shared profile links
+  send signed-out visitors to sign in, then return them to the profile. Server-side, the anon role can
+  only call read RPCs; every write is refused (tested in `01_access_control`).
+
 ## In progress / not built yet
 - **Phase 3 UI:** Battles screens, Daily Debate screen, Leaderboards screen, image share cards
   (react-native-view-shot is installed), image/link attachments in compose (the backend supports
   both; the app doesn't expose them yet).
 - **Deep links:** `hottake://` scheme and `/post/[id]` routes work; universal links need the
   `apple-app-site-association` file hosted on the web domain plus a web fallback page for `/t/:id`
-  (not built). Signed-out users following a share link currently land on the welcome screen
-  (the read RPCs already allow anonymous browsing).
+  (not built). In-app routes `/t/[id]` and `/u/[username]` handle those links once the app is installed.
 - **Phase 4:** web admin dashboard (all admin RPCs exist and are tested; there's no UI yet).
   Scheduling `private.close_due_battles()` and reputation recompute via pg_cron.
 - **Phase 5:** E2E tests (Maestro) for the critical flows, performance profiling on devices,
@@ -87,7 +96,7 @@ It is **not App Store ready**.
 | Supabase project URL + anon key | `mobile/.env.local` (`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`) and EAS env | Run the app against the backend |
 | Supabase access to run `supabase db push` | Your machine / CI (`supabase link`) | Apply migrations |
 | Apple Developer Program account | EAS (`eas credentials`) | Builds, TestFlight, Sign in with Apple |
-| Final iOS bundle id | `IOS_BUNDLE_ID` env (default `app.hottake.ios`) + Supabase Apple provider `client_id` | Sign in with Apple must match |
+| ~~Final iOS bundle id~~ | Decided: `app.hottake.ios`. Use it when registering the App ID in Apple Developer and as the Supabase Apple provider `client_id` | Sign in with Apple must match |
 | Expo account + EAS project id | `EAS_PROJECT_ID` env | Builds + push tokens |
 | Domain (e.g. hottake.app) | `EXPO_PUBLIC_WEB_URL` | Share links, universal links, legal pages |
 | `PUSH_WEBHOOK_SECRET` (any random string) | `supabase secrets set` + Database Webhook header | Secure the push function |
@@ -112,7 +121,7 @@ Deviations from the brief (on purpose):
 | Suite | Result |
 |---|---|
 | SQL migrations apply cleanly (local Postgres 16 + Supabase shim) | ✅ |
-| `01_access_control` — direct table access, privilege escalation, admin RPCs, anon | ✅ 29 assertions |
+| `01_access_control` — direct table access, privilege escalation, admin RPCs, anon/guest read-only | ✅ 37 assertions |
 | `02_anonymity` — feeds, detail, profile, search, notifications, OP comments, block side-channel | ✅ 25 |
 | `03_ratings` — one per user, change, aggregates, self-rating, bounds, audit log, milestones | ✅ 17 |
 | `04_scores` — quality/controversy/hot properties | ✅ 8 |
@@ -124,7 +133,7 @@ Deviations from the brief (on purpose):
 | `10_account_deletion` — cascade + legitimate retention | ✅ 9 |
 | Mobile TypeScript (`tsc --noEmit`) | ✅ |
 | Mobile iOS bundle (`expo export --platform ios`) | ✅ |
-| Jest unit + component tests (format, rating math, cache updates, validation, RatingBar) | ✅ 17 tests |
+| Jest unit + component tests (format, rating math, cache updates, validation, RatingBar, guest sign-in gate) | ✅ 20 tests |
 | Device / simulator run | ❌ not yet (needs macOS + credentials) |
 | E2E critical flows | ❌ not yet |
 
