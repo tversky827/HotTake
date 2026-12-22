@@ -79,7 +79,7 @@ export function Button({
 }
 
 const styles = StyleSheet.create({
-  base: { borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
+  base: { borderRadius: radii.md, alignItems: 'center', justifyContent: 'center' },
   outline: { borderWidth: StyleSheet.hairlineWidth * 2, borderColor: colors.borderStrong },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
 });

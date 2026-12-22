@@ -98,7 +98,7 @@ h1{font-size:28px;line-height:1.25;font-weight:800;letter-spacing:-.02em;margin:
 .btn{display:block;text-align:center;padding:14px;border-radius:14px;margin-top:12px;color:#fff;text-decoration:none;font-weight:700;background:#1A1A1C}
 .btn.primary{background:#FF1F2D}.brand{color:#FF1F2D;font-weight:900;letter-spacing:-.02em;margin-bottom:24px}
 </style></head>
-<body><div><div class="brand">🔥 HOT TAKE</div>${o.body}</div></body></html>`;
+<body><div><div class="brand"><img src="/logo.svg" alt="" width="30" height="30" style="vertical-align:middle;margin-right:6px">HOT TAKE</div>${o.body}</div></body></html>`;
 }
 
 /** apple-app-site-association for universal links. */

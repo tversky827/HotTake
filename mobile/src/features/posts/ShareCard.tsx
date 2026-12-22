@@ -1,6 +1,6 @@
 import { forwardRef } from 'react';
 import { StyleSheet, View, type HostInstance } from 'react-native';
-import { FlameMark } from '@/components/ui/Wordmark';
+import { LogoMark } from '@/components/ui/Wordmark';
 import { Text } from '@/components/ui/Text';
 import { colors, radii, spacing } from '@/theme/tokens';
 import type { PostCard } from '@/lib/api/types';
@@ -26,7 +26,7 @@ export const ShareCard = forwardRef<HostInstance, { post: PostCard; host: string
   return (
     <View ref={ref} collapsable={false} style={styles.card}>
       <View style={styles.top}>
-        <FlameMark size={22} />
+        <LogoMark size={26} />
         <Text variant="caption" style={{ fontWeight: '900', letterSpacing: -0.2 }}>
           HOT TAKE
         </Text>

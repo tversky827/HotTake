@@ -1,0 +1,19 @@
+{
+  "_comment": "Hot Take logo mark (two arguing speech bubbles), 64x64 grid. Shared by the app (Logo.tsx) and scripts/generate-icons.mjs.",
+  "viewBox": "0 0 64 64",
+  "hBubble": "M14 7H36Q40 7 40 11V25Q40 29 36 29H17.60L9.60 37L11.60 29H14Q10 29 10 25V11Q10 7 14 7Z",
+  "tBubble": "M26 27H50Q54 27 54 31V47Q54 51 50 51H51.96L53.96 59L45.96 51H26Q22 51 22 47V31Q22 27 26 27Z",
+  "hLetter": "M21.76 11.50L25.56 11.50L24.48 16.60L28.88 16.60L29.96 11.50L33.76 11.50L31.00 24.50L27.20 24.50L28.20 19.80L23.80 19.80L22.80 24.50L19.00 24.50Z",
+  "tLetter": "M34.26 32.00L47.26 32.00L46.54 35.40L41.94 35.40L39.90 45.00L36.10 45.00L38.14 35.40L33.54 35.40Z",
+  "hOutlineWidth": 2,
+  "tOutlineWidth": 1.3,
+  "tGapWidth": 5.1,
+  "colors": {
+    "hBubble": "#3A3A3E",
+    "hOutline": "#FF1F2D",
+    "hLetter": "#FFFFFF",
+    "tBubble": "#FF1F2D",
+    "tOutline": "#FFFFFF",
+    "tLetter": "#000000"
+  }
+}

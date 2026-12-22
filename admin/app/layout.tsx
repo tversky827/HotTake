@@ -23,7 +23,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {staff ? (
           <div className="shell">
             <nav className="side" aria-label="Admin">
-              <div className="brand">🔥 HOT TAKE ADMIN</div>
+              <div className="brand"><img src="/logo.svg" alt="" width={24} height={24} style={{ verticalAlign: 'middle', marginRight: 6 }} />HOT TAKE ADMIN</div>
               <Link href="/">Overview</Link>
               <Link href="/reports">Reports</Link>
               <Link href="/review">Review queue</Link>

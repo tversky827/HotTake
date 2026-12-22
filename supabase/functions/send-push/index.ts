@@ -77,7 +77,7 @@ function copy(n: NotificationRow, actor: string): string | null {
     case 'reply': return `${actor} replied to your comment`;
     case 'challenge': return `${actor} challenged your take`;
     case 'follow': return `${actor} followed you`;
-    case 'rating_milestone': return `Your take just hit ${n.data?.count} ratings 🔥`;
+    case 'rating_milestone': return `Your take just hit ${n.data?.count} ratings`;
     case 'battle_won': return 'You won a Hot Take Battle!';
     case 'daily_debate': return "Today's Daily Debate is live";
     default: return null; // engagement + moderation stay in-app only

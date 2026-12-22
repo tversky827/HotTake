@@ -14,7 +14,7 @@ export async function shareTake(post: PostCard) {
   const url = takeUrl(post.id);
   const score = post.rating_count >= 5 ? ` — rated ${formatRating(post.avg_rating)}/5 by ${post.rating_count} people` : '';
   const by = !post.is_anonymous && post.author_username ? ` by @${post.author_username}` : '';
-  const message = `🔥 "${truncate(post.body, 200)}"${by}${score}\n\nRate it on Hot Take: ${url}`;
+  const message = `"${truncate(post.body, 200)}"${by}${score}\n\nRate it on Hot Take: ${url}`;
   const res = await Share.share({ message, url }, { subject: 'A hot take' });
   if (res.action === Share.sharedAction) {
     track('share', { post_id: post.id, channel: res.activityType ?? 'unknown' });
