@@ -82,6 +82,25 @@ update public.post_stats s set quality_score = x.quality, controversy = x.contro
           from public.post_stats st join public.posts po on po.id = st.post_id) x
  where x.post_id = s.post_id;
 
+-- Arena: 0.5% of users are personalities; synthetic agreement votes on their takes.
+update public.profiles set is_personality = true
+ where id in (select id from public.profiles where username like 'perf%' order by id limit greatest(:users / 200, 5));
+insert into public.personality_profiles (user_id, public_role, verified_at)
+select id, 'Synthetic personality', now() from public.profiles where is_personality on conflict do nothing;
+insert into public.personality_categories (user_id, category_id)
+select p.id, c.id from public.profiles p join public.categories c on c.is_arena where p.is_personality and (hashtext(p.id::text || c.slug) % 3 = 0)
+on conflict do nothing;
+insert into public.post_agreements (post_id, user_id, stance)
+select po.id, u.id, (array['agree', 'disagree', 'undecided'])[1 + (hashtext(po.id::text || u.id::text) & 3) % 3]
+  from public.posts po join public.profiles a on a.id = po.author_id and a.is_personality
+  cross join lateral (select id from public.profiles where id <> po.author_id order by md5(po.id::text || id::text) limit 20) u
+ where not po.is_anonymous
+on conflict do nothing;
+update public.post_stats s set agree_count = x.a, disagree_count = x.d, undecided_count = x.u
+  from (select post_id, count(*) filter (where stance = 'agree') a, count(*) filter (where stance = 'disagree') d,
+               count(*) filter (where stance = 'undecided') u from public.post_agreements group by post_id) x
+ where x.post_id = s.post_id;
+
 vacuum analyze;
 select (select count(*) from public.profiles) users, (select count(*) from public.posts) posts,
        (select count(*) from public.post_ratings) ratings, (select count(*) from public.comments) comments,

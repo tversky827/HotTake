@@ -46,4 +46,9 @@ insert into results select * from pg_temp.bench('leaderboard active weekly', $q$
 insert into results select * from pg_temp.bench('leaderboard debaters all',  $q$select count(*) from public.get_leaderboard('debaters', 'all')$q$, 3);
 insert into results select * from pg_temp.bench('rate a post (write)', $q$select public.rate_post(current_setting('bench.post')::uuid, (1 + floor(random()*5))::smallint)$q$);
 insert into results select * from pg_temp.bench('admin metrics',    $q$select public.admin_metrics()$q$, 3);
+insert into results select * from pg_temp.bench('arena takes trending', $q$select count(*) from public.get_arena_feed('trending')$q$);
+insert into results select * from pg_temp.bench('arena takes latest',   $q$select count(*) from public.get_arena_feed('latest')$q$);
+insert into results select * from pg_temp.bench('arena takes controversial', $q$select count(*) from public.get_arena_feed('controversial')$q$);
+insert into results select * from pg_temp.bench('arena personalities trending', $q$select count(*) from public.get_personalities()$q$, 3);
+insert into results select * from pg_temp.bench('arena debates active', $q$select count(*) from public.get_debates('active')$q$);
 select * from results;

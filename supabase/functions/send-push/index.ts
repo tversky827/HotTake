@@ -80,6 +80,13 @@ function copy(n: NotificationRow, actor: string): string | null {
     case 'rating_milestone': return `Your take just hit ${n.data?.count} ratings`;
     case 'battle_won': return 'You won a Hot Take Battle!';
     case 'daily_debate': return "Today's Daily Debate is live";
+    case 'debate_invite':
+      return n.data?.declined ? `${actor} declined your Arena debate` : `${actor} invited you to an Arena debate: ${n.data?.topic ?? ''}`.trim();
+    case 'debate_round':
+      return n.data?.started ? `Debate on: ${n.data?.topic}` : `New round from ${actor}: ${n.data?.topic ?? ''}`.trim();
+    case 'debate_result': return `The People's Verdict is in: ${n.data?.topic ?? 'a debate you follow'}`;
+    case 'personality_status':
+      return n.data?.approved ? "You're now a Verified Personality on Hot Take" : 'Update on your Verified Personality status';
     default: return null; // engagement + moderation stay in-app only
   }
 }
