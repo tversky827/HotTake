@@ -24,6 +24,10 @@ const MESSAGES: Record<string, string> = {
   terms_required: 'Please accept the Community Guidelines and Terms.',
   inappropriate: 'Please choose something different.',
   forbidden: "You don't have permission to do that.",
+  agreement_unavailable: 'Agreement voting is only on Verified Personality takes.',
+  self_vote: "You can't vote on your own take.",
+  not_personality: 'This is for Verified Personalities.',
+  not_your_turn: "Wait for your opponent's round.",
 };
 
 export type AppError = { code: string | null; message: string };

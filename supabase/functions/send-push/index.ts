@@ -15,6 +15,7 @@ type NotificationRow = {
   type: string;
   actor_id: string | null;
   post_id: string | null;
+  debate_id?: string | null;
   data: Record<string, unknown>;
 };
 
@@ -50,7 +51,7 @@ Deno.serve(async (req) => {
     title: 'Hot Take',
     body,
     sound: null,
-    data: { post_id: n.post_id, notification_id: n.id },
+    data: { post_id: n.post_id, debate_id: n.debate_id ?? null, type: n.type, notification_id: n.id },
   }));
 
   const res = await fetch('https://exp.host/--/api/v2/push/send', {

@@ -29,3 +29,12 @@ jest.mock('react-native-reanimated', () => {
     Easing: { out: () => () => 0, cubic: () => 0 },
   };
 });
+
+// Icon fonts need expo-asset/native modules; tests only care about labels.
+jest.mock('@expo/vector-icons', () => {
+  const React = jest.requireActual('react');
+  const { View } = jest.requireActual('react-native');
+  const Icon = ({ accessibilityLabel }: { accessibilityLabel?: string }) => React.createElement(View, { accessibilityLabel });
+  Icon.glyphMap = {};
+  return { Ionicons: Icon };
+});

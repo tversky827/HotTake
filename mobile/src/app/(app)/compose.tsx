@@ -42,6 +42,7 @@ export default function Compose() {
   const [body, setBody] = useState('');
   // null = not chosen yet, so the defaults below apply (derived, not synced via effects).
   const [pickedCategoryId, setCategoryId] = useState<number | null>(null);
+  const [subcategoryId, setSubcategoryId] = useState<number | null>(null);
   const [pickedAnonymous, setAnonymous] = useState<boolean | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [stance, setStance] = useState<Stance | null>(null);
@@ -54,6 +55,13 @@ export default function Compose() {
   const anonymous = pickedAnonymous ?? settings.data?.default_post_visibility === 'anonymous';
   // A challenge defaults to the original's category; a debate answer to the debate's.
   const categoryId = pickedCategoryId ?? original.data?.category_id ?? (debateMode ? debate.data?.category_id : null) ?? null;
+
+  const subcategories = useQuery({
+    queryKey: qk.subcategories(categoryId ?? 0),
+    queryFn: () => api.getSubcategories(categoryId!),
+    enabled: categoryId != null,
+    staleTime: 10 * 60_000,
+  });
 
   const trimmed = body.trim();
   const remaining = MAX_LENGTH - body.length;
@@ -97,6 +105,7 @@ export default function Compose() {
         linkUrl: link,
         dailyDebateId: debateMode ? debateParam : null,
         stance: debateMode ? stance : null,
+        subcategoryId,
       });
       haptics.success();
       track(challenge ? 'challenge_created' : 'post_created', { anonymous, category_id: categoryId, length: trimmed.length, image: !!image, link: !!link });
@@ -105,6 +114,7 @@ export default function Compose() {
       await Promise.all([
         qc.invalidateQueries({ queryKey: ['feed'] }),
         qc.invalidateQueries({ queryKey: ['userPosts'] }),
+        qc.invalidateQueries({ queryKey: ['arenaFeed'] }),
         challenge ? qc.invalidateQueries({ queryKey: qk.post(challenge) }) : Promise.resolve(),
         challenge ? qc.invalidateQueries({ queryKey: qk.challenges(challenge) }) : Promise.resolve(),
         debateMode ? qc.invalidateQueries({ queryKey: qk.dailyDebate }) : Promise.resolve(),
@@ -218,9 +228,22 @@ export default function Compose() {
           </Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }} keyboardShouldPersistTaps="handled">
             {(categories.data ?? []).map((c) => (
-              <Chip key={c.id} label={c.name} selected={categoryId === c.id} onPress={() => setCategoryId(c.id)} />
+              <Chip key={c.id} label={c.name} selected={categoryId === c.id} onPress={() => { setCategoryId(c.id); setSubcategoryId(null); }} />
             ))}
           </ScrollView>
+          {(subcategories.data ?? []).length > 0 ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm, paddingTop: spacing.sm }} keyboardShouldPersistTaps="handled">
+              {subcategories.data!.map((s) => (
+                <Chip
+                  key={s.id}
+                  label={s.name}
+                  selected={subcategoryId === s.id}
+                  onPress={() => setSubcategoryId(subcategoryId === s.id ? null : s.id)}
+                  style={{ height: 28, paddingHorizontal: spacing.md }}
+                />
+              ))}
+            </ScrollView>
+          ) : null}
 
           <Text variant="micro" tone="tertiary" style={styles.sectionLabel}>
             POST AS

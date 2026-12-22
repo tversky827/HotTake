@@ -27,6 +27,19 @@ export function describe(n: NotificationItem): { text: string; icon: keyof typeo
       return { text: `Your battle passed ${n.data.votes} votes`, icon: 'flame' };
     case 'moderation': return { text: `Your ${n.data.target_type ?? 'content'} was removed: ${n.data.reason ?? 'Community Guidelines'}`, icon: 'shield' };
     case 'daily_debate': return { text: "Today's Daily Debate is live", icon: 'megaphone' };
+    case 'debate_invite':
+      if (n.data.declined) return { text: `${who} declined your Arena debate: "${n.data.topic}"`, icon: 'mic-off' };
+      return { text: n.actor_username ? `${who} invited you to an Arena debate: "${n.data.topic}"` : `You've been invited to an Arena debate: "${n.data.topic}"`, icon: 'mic' };
+    case 'debate_round':
+      if (n.data.started) return { text: `Debate is live: "${n.data.topic}"`, icon: 'mic' };
+      if (n.data.last) return { text: `Voting is open: "${n.data.topic}"`, icon: 'checkbox' };
+      return { text: `${who} posted a ${n.data.round_type ?? 'new'} round: "${n.data.topic}"`, icon: 'mic' };
+    case 'debate_result': return { text: `The People's Verdict is in: "${n.data.topic}"`, icon: 'trophy' };
+    case 'personality_status':
+      if (n.data.revoked) return { text: 'Your Verified Personality designation was removed', icon: 'shield' };
+      return n.data.approved
+        ? { text: "You're now a Verified Personality. Welcome to the Arena.", icon: 'mic-circle' }
+        : { text: 'Your Verified Personality application was not approved', icon: 'mic-off-circle' };
     default: return { text: 'New activity', icon: 'notifications' };
   }
 }
@@ -49,7 +62,9 @@ export default function Notifications() {
   );
 
   const open = (n: NotificationItem) => {
-    if (n.type === 'follow' && n.actor_username) router.push(`/user/${n.actor_username}`);
+    if (n.debate_id) router.push(`/arena/debate/${n.debate_id}`);
+    else if (n.type === 'personality_status') router.push('/arena/apply');
+    else if (n.type === 'follow' && n.actor_username) router.push(`/user/${n.actor_username}`);
     else if (n.post_id) router.push(`/post/${n.post_id}`);
     else if (n.battle_id) router.push(`/battle/${n.battle_id}`);
     else if (n.type === 'daily_debate') router.push('/debate');

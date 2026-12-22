@@ -3,7 +3,7 @@
  * supabase/migrations/*_api_read.sql. Keep in sync with the SQL.
  */
 export type Rating = 1 | 2 | 3 | 4 | 5;
-export type PostKind = 'take' | 'challenge';
+export type PostKind = 'take' | 'challenge' | 'debate';
 export type ModerationStatus = 'published' | 'under_review' | 'removed';
 export type FeedType = 'for_you' | 'trending' | 'following' | 'latest';
 export type DiscoverList = 'trending' | 'controversial' | 'top_rated' | 'newest';
@@ -44,6 +44,21 @@ export type PostCard = {
   controversy: number | null;
   my_rating: Rating | null;
   cursor_score: number;
+  // ---- Arena (supabase/migrations/*_arena.sql) ----
+  /** True only for public takes by a Verified Personality. */
+  author_is_personality: boolean;
+  author_public_role: string | null;
+  subcategory_id: number | null;
+  subcategory_name: string | null;
+  agree_count: number;
+  disagree_count: number;
+  undecided_count: number;
+  /** Only populated on personality takes. */
+  my_agreement: Agreement | null;
+  debate_id: string | null;
+  debate_topic: string | null;
+  debate_round_type: DebateRoundType | null;
+  debate_side: BattleSide | null;
 };
 
 export type RatingResult = Pick<PostCard, 'rating_count' | 'avg_rating' | 'r1' | 'r2' | 'r3' | 'r4' | 'r5' | 'controversy' | 'my_rating'>;
@@ -92,6 +107,7 @@ export type ProfileCard = {
   follows_me: boolean;
   i_blocked: boolean;
   i_muted: boolean;
+  is_personality: boolean;
 };
 
 export type MyAccount = {
@@ -114,7 +130,8 @@ export type Category = { id: number; slug: string; name: string; emoji: string |
 
 export type NotificationType =
   | 'comment' | 'reply' | 'challenge' | 'follow' | 'rating_milestone'
-  | 'battle_won' | 'battle_engagement' | 'moderation' | 'daily_debate';
+  | 'battle_won' | 'battle_engagement' | 'moderation' | 'daily_debate'
+  | 'debate_invite' | 'debate_round' | 'debate_result' | 'personality_status';
 
 export type NotificationItem = {
   id: string;
@@ -130,6 +147,7 @@ export type NotificationItem = {
   actor_display_name: string | null;
   actor_avatar_path: string | null;
   post_preview: string | null;
+  debate_id: string | null;
 };
 
 export type UserSettings = {
@@ -224,4 +242,136 @@ export type LeaderboardRow = {
   post_id: string | null;
   value: number;
   label: string | null;
+};
+
+// ---- The Arena -----------------------------------------------------------------
+export type Agreement = 'agree' | 'disagree' | 'undecided';
+export type AgreementResult = { agree_count: number; disagree_count: number; undecided_count: number; my_agreement: Agreement | null };
+export type ArenaSort = 'trending' | 'discussed' | 'controversial' | 'top' | 'latest';
+export type DebateRoundType = 'opening' | 'rebuttal' | 'final';
+
+export type Subcategory = { id: number; slug: string; name: string };
+export type ArenaCategory = {
+  id: number;
+  slug: string;
+  name: string;
+  description: string | null;
+  color: string | null;
+  icon: string | null;
+  sort_order: number;
+  subcategories: Subcategory[];
+};
+
+export type PersonalitySort = 'trending' | 'followers' | 'new' | 'featured';
+export type PersonalityListItem = {
+  id: string;
+  username: string;
+  display_name: string | null;
+  avatar_path: string | null;
+  cover_path: string | null;
+  public_role: string | null;
+  affiliation: string | null;
+  is_verified: boolean;
+  category_ids: number[];
+  follower_count: number;
+  take_count: number;
+  trending_score: number;
+  is_featured: boolean;
+  i_follow: boolean;
+};
+
+export type PersonalityLink = { label?: string | null; url: string };
+export type PersonalityDetail = {
+  id: string;
+  public_role: string | null;
+  affiliation: string | null;
+  cover_path: string | null;
+  links: PersonalityLink[];
+  verified_at: string | null;
+  categories: Array<{ id: number; slug: string; name: string; color: string | null }>;
+  take_count: number;
+  debate_count: number;
+  battle_count: number;
+  ratings_received: number;
+  avg_quality: number | null;
+  agree_total: number;
+  disagree_total: number;
+  undecided_total: number;
+  trending_score: number;
+};
+
+export type PersonalityApplicationStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';
+export type MyPersonalityStatus = {
+  is_personality: boolean;
+  application_id: string | null;
+  application_status: PersonalityApplicationStatus | null;
+  review_note: string | null;
+  submitted_at: string | null;
+  reviewed_at: string | null;
+};
+
+export type DebateStatus = 'invited' | 'active' | 'voting' | 'closed' | 'declined' | 'cancelled';
+export type DebateFilter = 'active' | 'closed' | 'mine' | 'invites' | 'all';
+export type DebateSideInfo = {
+  user_id: string;
+  username: string;
+  display_name: string | null;
+  avatar_path: string | null;
+  public_role: string | null;
+  position: string | null;
+  accepted: boolean;
+};
+export type ArenaDebate = {
+  id: string;
+  topic: string;
+  category_id: number;
+  category_name: string;
+  category_color: string | null;
+  subcategory_name: string | null;
+  status: DebateStatus;
+  include_finals: boolean;
+  voting_ends_at: string | null;
+  created_at: string;
+  updated_at: string;
+  side_a: DebateSideInfo;
+  side_b: DebateSideInfo;
+  round_count: number;
+  next_side: BattleSide | null;
+  is_participant: boolean;
+  my_role: BattleSide | null;
+  votes_visible: boolean;
+  votes_a: number;
+  votes_b: number;
+  my_vote: BattleSide | null;
+  i_follow: boolean;
+  follower_count: number;
+  quality_a: number | null;
+  quality_b: number | null;
+  is_featured: boolean;
+};
+
+export type PersonalityAnalytics = {
+  days: number;
+  followers_total: number;
+  followers_gained: number;
+  posts_in_period: number;
+  ratings_total: number;
+  avg_quality: number | null;
+  agree: number;
+  disagree: number;
+  undecided: number;
+  comments_total: number;
+  challenges_total: number;
+  shares_total: number;
+  engagement_per_post: number | null;
+  debate_invites: number;
+  debates_participated: number;
+  debates_won: number;
+  /** We do not track impressions; the UI must not show views. */
+  views_tracked: false;
+  daily: Array<{ day: string; followers_gained: number; ratings: number; agreement_votes: number; comments: number }> | null;
+  top_posts: Array<{
+    id: string; body: string; rating_count: number; avg_rating: number | null;
+    agree_count: number; disagree_count: number; undecided_count: number; comment_count: number; share_count: number;
+  }>;
 };

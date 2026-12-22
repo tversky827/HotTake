@@ -13,7 +13,9 @@ export type EventName =
   | 'post_created' | 'first_post' | 'rating_given' | 'first_rating'
   | 'comment_created' | 'first_comment' | 'follow' | 'first_follow'
   | 'feed_scrolled' | 'share' | 'challenge_created' | 'battle_vote' | 'screen_view'
-  | 'battle_created' | 'battle_joined' | 'daily_debate_submitted' | 'leaderboard_viewed' | 'share_card';
+  | 'battle_created' | 'battle_joined' | 'daily_debate_submitted' | 'leaderboard_viewed' | 'share_card'
+  | 'agreement_vote' | 'arena_viewed' | 'debate_created' | 'debate_responded' | 'debate_round_submitted'
+  | 'debate_vote' | 'personality_applied';
 
 type QueuedEvent = { name: EventName; properties: Record<string, unknown>; at: string; session_id: string; platform: string; app_version: string };
 

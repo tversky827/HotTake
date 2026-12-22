@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Pressable, Share, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
@@ -16,9 +16,14 @@ import { profileUrl } from '@/lib/links';
 import { PostList } from '@/features/posts/PostList';
 import { confirmBlock } from '@/features/posts/PostCard';
 import { ReportSheet } from '@/features/safety/ReportSheet';
-import { Share } from 'react-native';
+import { Image } from 'expo-image';
+import { storageUrl } from '@/lib/supabase';
+import { PersonalityBadge } from '@/features/arena/PersonalityBadge';
+import { PersonalityHeader, usePersonalityDetail } from '@/features/arena/PersonalityHeader';
+import { DebateCard } from '@/features/arena/DebateCard';
+import { BattleCardView } from '@/features/battles/BattleCardView';
 
-type Tab = 'take' | 'challenge';
+type Tab = 'take' | 'challenge' | 'debates' | 'battles';
 
 /** Public profile. Never includes anything about the user's anonymous activity. */
 export function ProfileView({ username }: { username: string }) {
@@ -54,6 +59,7 @@ export function ProfileView({ username }: { username: string }) {
 
   const header = (
     <View style={styles.header}>
+      {p.is_personality ? <Cover profile={p} /> : null}
       <View style={styles.topRow}>
         <Avatar path={p.avatar_path} name={p.display_name ?? p.username} size={76} />
         <View style={{ flex: 1 }} />
@@ -80,6 +86,7 @@ export function ProfileView({ username }: { username: string }) {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
           <Text variant="title">{p.display_name ?? p.username}</Text>
           {p.is_verified ? <VerifiedBadge size={18} /> : null}
+          {p.is_personality ? <PersonalityBadge size={18} /> : null}
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
           <Text tone="secondary">@{p.username}</Text>
@@ -88,6 +95,7 @@ export function ProfileView({ username }: { username: string }) {
         </View>
       </View>
       {p.bio ? <Text>{p.bio}</Text> : null}
+      <PersonalityHeader profile={p} />
 
       <View style={styles.stats}>
         <Stat value={compactNumber(p.follower_count)} label="Followers" />
@@ -110,12 +118,21 @@ export function ProfileView({ username }: { username: string }) {
       <View style={styles.tabs}>
         <Chip label="Takes" selected={tab === 'take'} onPress={() => setTab('take')} />
         <Chip label="Challenges" selected={tab === 'challenge'} onPress={() => setTab('challenge')} />
+        {p.is_personality ? (
+          <>
+            <Chip label="Debates" selected={tab === 'debates'} onPress={() => setTab('debates')} />
+            <Chip label="Battles" selected={tab === 'battles'} onPress={() => setTab('battles')} />
+          </>
+        ) : null}
       </View>
     </View>
   );
 
   return (
     <View style={{ flex: 1 }}>
+      {tab === 'debates' || tab === 'battles' ? (
+        <ArenaTab key={tab} tab={tab} userId={p.id} header={header} />
+      ) : (
       <PostList
         key={tab}
         queryKey={qk.userPosts(p.id, tab, false)}
@@ -128,6 +145,7 @@ export function ProfileView({ username }: { username: string }) {
           onAction: p.is_me ? () => router.push('/compose') : undefined,
         }}
       />
+      )}
       <Sheet visible={menu} onClose={() => setMenu(false)}>
         <SheetAction label="Share profile" onPress={() => { setMenu(false); Share.share({ message: profileUrl(p.username), url: profileUrl(p.username) }).catch(() => {}); }} />
         <SheetAction
@@ -163,6 +181,64 @@ export function ProfileView({ username }: { username: string }) {
   );
 }
 
+function Cover({ profile }: { profile: ProfileCard }) {
+  const detail = usePersonalityDetail(profile);
+  const uri = storageUrl('post-images', detail.data?.cover_path);
+  if (!uri) return null;
+  return (
+    <Image
+      source={{ uri }}
+      style={styles.cover}
+      contentFit="cover"
+      accessibilityIgnoresInvertColors
+      accessible
+      accessibilityLabel="Cover image"
+    />
+  );
+}
+
+/** A personality's debates (any visible status) or battles, under the profile header. */
+function ArenaTab({ tab, userId, header }: { tab: 'debates' | 'battles'; userId: string; header: React.ReactElement }) {
+  const debates = useQuery({
+    queryKey: qk.debates('all', null, userId),
+    queryFn: () => api.getDebates('all', { userId, limit: 50 }),
+    enabled: tab === 'debates',
+  });
+  const battles = useQuery({
+    queryKey: qk.userBattles(userId),
+    queryFn: () => api.getUserBattles(userId, null),
+    enabled: tab === 'battles',
+  });
+  const q = tab === 'debates' ? debates : battles;
+  const empty = q.isPending ? (
+    <ActivityIndicator color={colors.accent} style={{ padding: spacing.xl }} />
+  ) : q.isError ? (
+    <ErrorState message={errorMessage(q.error)} onRetry={() => q.refetch()} />
+  ) : (
+    <EmptyState icon={tab === 'debates' ? 'mic-outline' : 'flash-outline'} title={tab === 'debates' ? 'No debates yet' : 'No battles yet'} />
+  );
+  if (tab === 'debates') {
+    return (
+      <FlatList
+        data={debates.data ?? []}
+        keyExtractor={(d) => d.id}
+        ListHeaderComponent={<View style={{ marginBottom: spacing.md }}>{header}</View>}
+        renderItem={({ item }) => <DebateCard debate={item} />}
+        ListEmptyComponent={empty}
+      />
+    );
+  }
+  return (
+    <FlatList
+      data={battles.data ?? []}
+      keyExtractor={(b) => b.id}
+      ListHeaderComponent={header}
+      renderItem={({ item }) => <BattleCardView battle={item} />}
+      ListEmptyComponent={empty}
+    />
+  );
+}
+
 function Stat({ value, label }: { value: string; label: string }) {
   return (
     <View style={{ alignItems: 'flex-start' }}>
@@ -177,10 +253,11 @@ function Stat({ value, label }: { value: string; label: string }) {
 }
 
 const styles = StyleSheet.create({
+  cover: { height: 110, marginHorizontal: -spacing.lg, marginTop: -spacing.lg, marginBottom: -spacing.xxl, backgroundColor: colors.surfaceAlt },
   header: { padding: spacing.lg, gap: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   iconBtn: { padding: spacing.sm },
   stats: { flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.xs },
   anonLink: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm },
-  tabs: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs },
+  tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xs },
 });

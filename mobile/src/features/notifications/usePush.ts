@@ -24,8 +24,12 @@ export function usePushRegistration() {
   useEffect(() => {
     void register();
     const sub = Notifications.addNotificationResponseReceivedListener((resp) => {
-      const data = resp.notification.request.content.data as { post_id?: string; username?: string } | undefined;
-      if (data?.post_id) router.push(`/post/${data.post_id}`);
+      const data = resp.notification.request.content.data as
+        | { post_id?: string; debate_id?: string; username?: string; type?: string }
+        | undefined;
+      if (data?.debate_id) router.push(`/arena/debate/${data.debate_id}`);
+      else if (data?.type === 'personality_status') router.push('/arena/apply');
+      else if (data?.post_id) router.push(`/post/${data.post_id}`);
       else if (data?.username) router.push(`/user/${data.username}`);
     });
     return () => sub.remove();

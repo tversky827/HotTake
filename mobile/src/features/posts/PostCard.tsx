@@ -20,12 +20,17 @@ import { distribution } from './ratingMath';
 import { removePostEverywhere } from './postCache';
 import { useRequireAccount } from '@/features/guest/useRequireAccount';
 import { GUEST_REASONS } from '@/features/guest/SignInPrompt';
+import { PersonalityBadge } from '@/features/arena/PersonalityBadge';
+import { VerdictPanel } from '@/features/arena/VerdictPanel';
+import { useAgreement } from '@/features/arena/useAgreement';
+import { roundLabel } from '@/features/arena/debateFormat';
 
 type Props = { post: Post; expanded?: boolean; onPress?: () => void };
 
 /** A take in the feed. The opinion text is the hero; actions stay quiet. */
 export const PostCard = memo(function PostCard({ post, expanded, onPress }: Props) {
   const rate = useRatePost();
+  const agreement = useAgreement();
   const qc = useQueryClient();
   const [menu, setMenu] = useState(false);
   const [reporting, setReporting] = useState(false);
@@ -41,6 +46,9 @@ export const PostCard = memo(function PostCard({ post, expanded, onPress }: Prop
     post.is_mine ? router.push(`/post/${post.id}`) : router.push({ pathname: '/compose', params: { challenge: post.id } }),
   );
   const divisive = controversyLabel(post.controversy);
+  const showVerdict = post.author_is_personality && !post.is_anonymous && post.kind !== 'debate';
+  const vote = guard(GUEST_REASONS.rate, (stance: Parameters<typeof agreement.mutate>[0]['stance']) => agreement.mutate({ post, stance }));
+  const openDebate = guard(GUEST_REASONS.navigate, () => post.debate_id && router.push(`/arena/debate/${post.debate_id}`));
 
   const runAndClose = (fn: () => Promise<void>, successMsg?: string) => async () => {
     setMenu(false);
@@ -66,10 +74,12 @@ export const PostCard = memo(function PostCard({ post, expanded, onPress }: Prop
                 {post.is_anonymous ? (post.is_mine ? 'Anonymous (you)' : 'Anonymous') : post.author_display_name ?? post.author_username}
               </Text>
               {post.author_is_verified ? <VerifiedBadge /> : null}
+              {post.author_is_personality ? <PersonalityBadge /> : null}
             </View>
             <Text variant="caption" tone="tertiary" numberOfLines={1}>
-              {post.is_anonymous ? '' : `@${post.author_username} · `}
+              {post.is_anonymous ? '' : post.author_public_role ? `${post.author_public_role} · ` : `@${post.author_username} · `}
               {timeAgo(post.created_at)} · {post.category_name}
+              {post.subcategory_name ? ` › ${post.subcategory_name}` : ''}
             </Text>
           </View>
           <Pressable testID="post-menu" onPress={openMenu} hitSlop={hitSlop} accessibilityLabel="More options">
@@ -78,9 +88,10 @@ export const PostCard = memo(function PostCard({ post, expanded, onPress }: Prop
         </View>
 
         {/* Labels */}
-        {(post.kind === 'challenge' || post.is_sponsored || post.moderation_status !== 'published' || divisive) && (
+        {(post.kind !== 'take' || post.is_sponsored || post.moderation_status !== 'published' || divisive) && (
           <View style={styles.labels}>
             {post.kind === 'challenge' ? <Badge label="Challenge" tone="accent" /> : null}
+            {post.kind === 'debate' && post.debate_round_type ? <Badge label={roundLabel(post.debate_round_type, post.debate_side)} tone="accent" /> : null}
             {post.is_sponsored ? <Badge label="Sponsored" tone="warning" /> : null}
             {post.moderation_status === 'under_review' ? <Badge label="Under review — only you can see this" tone="warning" /> : null}
             {divisive && divisive !== 'Consensus' ? <Badge label={divisive} /> : null}
@@ -95,6 +106,17 @@ export const PostCard = memo(function PostCard({ post, expanded, onPress }: Prop
             </Text>
             <Text tone="secondary" numberOfLines={expanded ? undefined : 2}>
               {post.parent_body}
+            </Text>
+          </Pressable>
+        ) : null}
+
+        {post.kind === 'debate' && post.debate_topic ? (
+          <Pressable style={styles.quote} onPress={openDebate} accessibilityRole="button" accessibilityLabel={`Open debate: ${post.debate_topic}`}>
+            <Text variant="micro" tone="tertiary">
+              ARENA DEBATE
+            </Text>
+            <Text tone="secondary" numberOfLines={2}>
+              {post.debate_topic}
             </Text>
           </Pressable>
         ) : null}
@@ -139,6 +161,17 @@ export const PostCard = memo(function PostCard({ post, expanded, onPress }: Prop
         expanded={expanded}
         onRate={guard(GUEST_REASONS.rate, onRate)}
       />
+
+      {showVerdict ? (
+        <VerdictPanel
+          agree={post.agree_count}
+          disagree={post.disagree_count}
+          undecided={post.undecided_count}
+          mine={post.my_agreement}
+          isMine={post.is_mine}
+          onVote={vote}
+        />
+      ) : null}
 
       {/* Footer */}
       <View style={styles.footer}>

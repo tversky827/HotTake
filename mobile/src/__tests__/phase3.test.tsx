@@ -67,7 +67,10 @@ const post = (over: Partial<PostCard> = {}): PostCard => ({
   moderation_status: 'published', created_at: new Date().toISOString(), author_id: 'u1', author_username: 'alice',
   author_display_name: 'Alice', author_avatar_path: null, author_is_verified: false, is_mine: false, rating_count: 12,
   avg_rating: 4.12, r1: 0, r2: 1, r3: 2, r4: 4, r5: 5, comment_count: 0, challenge_count: 0, share_count: 0,
-  controversy: null, my_rating: null, cursor_score: 0, ...over,
+  controversy: null, my_rating: null, cursor_score: 0,
+  author_is_personality: false, author_public_role: null, subcategory_id: null, subcategory_name: null,
+  agree_count: 0, disagree_count: 0, undecided_count: 0, my_agreement: null,
+  debate_id: null, debate_topic: null, debate_round_type: null, debate_side: null, ...over,
 });
 
 describe('ShareCard', () => {

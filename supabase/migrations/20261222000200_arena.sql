@@ -563,10 +563,7 @@ begin
       union select side_b_user from public.arena_debates where id = p_debate) x
   loop
     if r.uid is distinct from p_actor then
-      perform private.notify(r.uid, p_type, p_actor, p_data => p_data);
-      update public.notifications set debate_id = p_debate
-       where id = (select id from public.notifications where recipient_id = r.uid and type = p_type
-                    and debate_id is null order by created_at desc limit 1);
+      perform private.notify(r.uid, p_type, p_actor, p_data => p_data, p_debate => p_debate);
     end if;
   end loop;
 end $$;
@@ -613,15 +610,9 @@ begin
           coalesce(p_include_finals, true), least(greatest(coalesce(p_voting_hours, 48), 1), 168),
           case when v_a = v_uid then now() end)
   returning id into v_id;
-  perform private.notify(p_opponent_id, 'debate_invite', v_a, p_data => jsonb_build_object('topic', btrim(p_topic)));
-  update public.notifications set debate_id = v_id
-   where id = (select id from public.notifications where recipient_id = p_opponent_id and type = 'debate_invite'
-                and debate_id is null order by created_at desc limit 1);
+  perform private.notify(p_opponent_id, 'debate_invite', v_a, p_data => jsonb_build_object('topic', btrim(p_topic)), p_debate => v_id);
   if v_a <> v_uid then
-    perform private.notify(v_a, 'debate_invite', null, p_data => jsonb_build_object('topic', btrim(p_topic)));
-    update public.notifications set debate_id = v_id
-     where id = (select id from public.notifications where recipient_id = v_a and type = 'debate_invite'
-                  and debate_id is null order by created_at desc limit 1);
+    perform private.notify(v_a, 'debate_invite', null, p_data => jsonb_build_object('topic', btrim(p_topic)), p_debate => v_id);
   end if;
   return v_id;
 end $$;
@@ -642,7 +633,8 @@ begin
   if not p_accept then
     update public.arena_debates set status = 'declined', updated_at = now() where id = d.id;
     perform private.notify(case when v_uid = d.side_a_user then d.side_b_user else d.side_a_user end,
-                           'debate_invite', v_uid, p_data => jsonb_build_object('topic', d.topic, 'declined', true));
+                           'debate_invite', v_uid, p_data => jsonb_build_object('topic', d.topic, 'declined', true),
+                           p_debate => d.id);
     return 'declined';
   end if;
   if not private.is_personality(v_uid) then
@@ -1487,10 +1479,14 @@ end $$;
 -- ---------------------------------------------------------------------------
 -- 11. Notification preference: debate notifications follow notify_battles.
 -- ---------------------------------------------------------------------------
-create or replace function private.notify(
+-- Adds p_debate (stored in notifications.debate_id at insert time, so the
+-- push webhook sees it). Dropped first: a new defaulted arg would otherwise
+-- create an ambiguous overload.
+drop function private.notify(uuid, public.notification_type, uuid, uuid, uuid, uuid, jsonb, uuid);
+create function private.notify(
   p_recipient uuid, p_type public.notification_type, p_actor uuid,
   p_post uuid default null, p_comment uuid default null, p_battle uuid default null,
-  p_data jsonb default '{}'::jsonb, p_actor_real uuid default null
+  p_data jsonb default '{}'::jsonb, p_actor_real uuid default null, p_debate uuid default null
 ) returns void language plpgsql security definer set search_path = public as $$
 declare
   s public.user_settings;
@@ -1512,8 +1508,8 @@ begin
       return;
     end if;
   end if;
-  insert into public.notifications (recipient_id, type, actor_id, post_id, comment_id, battle_id, data)
-  values (p_recipient, p_type, p_actor, p_post, p_comment, p_battle, p_data);
+  insert into public.notifications (recipient_id, type, actor_id, post_id, comment_id, battle_id, data, debate_id)
+  values (p_recipient, p_type, p_actor, p_post, p_comment, p_battle, p_data, p_debate);
 end $$;
 
 -- ---------------------------------------------------------------------------

@@ -48,3 +48,38 @@ export type BattleForm = z.input<typeof battleSchema>;
 export const joinBattleSchema = z.object({
   body: z.string().trim().min(1, 'Make your case.').max(500, 'Keep it under 500 characters.'),
 });
+
+// ---- The Arena ----------------------------------------------------------------
+const httpsLink = z
+  .string()
+  .trim()
+  .refine((s) => s === '' || /^https:\/\/[^\s/]+\.[^\s]{2,}$/i.test(s), 'Use a full https:// address.')
+  .refine((s) => s.length <= 300, 'That link is too long.');
+
+export const personalityProfileSchema = z.object({
+  publicRole: z.string().trim().min(2, 'Add your public role.').max(80, 'Keep it under 80 characters.'),
+  affiliation: z.string().trim().max(80, 'Keep it under 80 characters.'),
+  links: z.array(httpsLink).max(5),
+  categoryIds: z.array(z.number()).min(1, 'Pick at least one category.').max(5, 'Pick up to 5 categories.'),
+});
+export type PersonalityProfileForm = z.input<typeof personalityProfileSchema>;
+
+export const personalityApplicationSchema = personalityProfileSchema.extend({
+  evidence: z
+    .string()
+    .trim()
+    .min(10, 'Tell us how we can confirm it’s really you.')
+    .max(1000, 'Keep it under 1,000 characters.'),
+});
+export type PersonalityApplicationForm = z.input<typeof personalityApplicationSchema>;
+
+export const debateSchema = z.object({
+  topic: z.string().trim().min(5, 'At least 5 characters.').max(140, 'Keep the topic under 140 characters.'),
+  position: z.string().trim().min(2, 'State your side.').max(200, 'Keep it under 200 characters.'),
+  opponentId: z.string().min(1, 'Pick an opponent.'),
+  categoryId: z.number({ message: 'Pick a category.' }),
+  subcategoryId: z.number().nullable(),
+  includeFinals: z.boolean(),
+  votingHours: z.union([z.literal(24), z.literal(48), z.literal(72)]),
+});
+export type DebateForm = z.input<typeof debateSchema>;

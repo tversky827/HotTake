@@ -2,7 +2,7 @@ import type { InfiniteData, QueryClient } from '@tanstack/react-query';
 import type { PostCard } from '@/lib/api/types';
 
 /** Query-key roots whose data contains PostCards. */
-const POST_ROOTS = new Set(['feed', 'discover', 'post', 'challenges', 'userPosts', 'search', 'debatePosts']);
+const POST_ROOTS = new Set(['feed', 'discover', 'post', 'challenges', 'userPosts', 'search', 'dailyDebatePosts', 'arenaFeed', 'debateRounds']);
 
 type Snapshot = Array<[readonly unknown[], unknown]>;
 

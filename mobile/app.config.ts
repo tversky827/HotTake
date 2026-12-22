@@ -48,7 +48,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       {
         action: 'VIEW',
         autoVerify: true,
-        data: [{ scheme: 'https', host: WEB_HOST, pathPrefix: '/t/' }, { scheme: 'https', host: WEB_HOST, pathPrefix: '/u/' }],
+        data: [
+          { scheme: 'https', host: WEB_HOST, pathPrefix: '/t/' },
+          { scheme: 'https', host: WEB_HOST, pathPrefix: '/u/' },
+          { scheme: 'https', host: WEB_HOST, pathPrefix: '/d/' },
+        ],
         category: ['BROWSABLE', 'DEFAULT'],
       },
     ],

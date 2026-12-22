@@ -8,6 +8,7 @@ import { api } from '@/lib/api';
 import { qk } from '@/lib/queryClient';
 import type { FeedType } from '@/lib/api/types';
 import { DailyDebateBanner } from '@/features/debate/DailyDebateBanner';
+import { ArenaButton } from '@/features/arena/ArenaEntry';
 
 const FEEDS: Array<{ key: FeedType; label: string }> = [
   { key: 'for_you', label: 'For You' },
@@ -40,6 +41,7 @@ export default function Home() {
     <Screen padded={false}>
       <View style={styles.header}>
         <Wordmark size={24} />
+        <ArenaButton />
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters} style={styles.filterBar}>
         {FEEDS.map((f) => (
@@ -66,7 +68,7 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
-  header: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs, paddingBottom: spacing.sm },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, paddingTop: spacing.xs, paddingBottom: spacing.sm },
   filterBar: { flexGrow: 0, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   filters: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
 });

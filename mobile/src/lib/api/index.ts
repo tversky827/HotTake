@@ -3,6 +3,8 @@ import type {
   BattleCard, BattleFilter, BattleSide, DailyDebate, LeaderboardBoard, LeaderboardPeriod, LeaderboardRow, Stance,
   Category, CommentCard, Cursor, DiscoverList, FeedType, MyAccount, NotificationItem, PostCard, ProfileCard,
   Rating, RatingResult, ReportReason, ReportTarget, UserListItem, UserSettings,
+  Agreement, AgreementResult, ArenaCategory, ArenaDebate, ArenaSort, DebateFilter, MyPersonalityStatus,
+  PersonalityAnalytics, PersonalityDetail, PersonalityLink, PersonalityListItem, PersonalitySort, Subcategory,
 } from './types';
 
 /**
@@ -49,6 +51,7 @@ export const api = {
   createPost: (input: {
     body: string; categoryId: number; isAnonymous: boolean; parentPostId?: string | null;
     imagePath?: string | null; linkUrl?: string | null; dailyDebateId?: string | null; stance?: Stance | null;
+    subcategoryId?: number | null;
   }) =>
     rpc<string>('create_post', {
       p_body: input.body,
@@ -59,6 +62,7 @@ export const api = {
       p_link_url: input.linkUrl ?? null,
       p_daily_debate_id: input.dailyDebateId ?? null,
       p_stance: input.stance ?? null,
+      p_subcategory_id: input.subcategoryId ?? null,
     }),
 
   deletePost: (id: string) => rpc<void>('delete_post', { p_post_id: id }),
@@ -186,4 +190,100 @@ export const api = {
   registerPushToken: (token: string, platform: 'ios' | 'android') => rpc<void>('register_push_token', { p_token: token, p_platform: platform }),
   registerDevice: (deviceId: string) => rpc<void>('register_device', { p_device_id: deviceId }),
   trackEvents: (events: unknown[]) => rpc<void>('track_events', { p_events: events }),
+
+  // ---- The Arena ------------------------------------------------------------
+  getArenaCategories: () => rpc<ArenaCategory[]>('get_arena_categories'),
+  getSubcategories: (categoryId: number) => rpc<Subcategory[]>('get_subcategories', { p_category_id: categoryId }),
+  getArenaFeed: (sort: ArenaSort, cursor: Cursor, opts?: { categoryId?: number | null; subcategoryId?: number | null; includeRounds?: boolean }) =>
+    rpc<PostCard[]>('get_arena_feed', {
+      p_sort: sort,
+      p_category_id: opts?.categoryId ?? null,
+      p_subcategory_id: opts?.subcategoryId ?? null,
+      ...cursorArgs(cursor),
+      p_limit: PAGE_SIZE,
+      p_include_rounds: opts?.includeRounds ?? false,
+    }),
+  getPersonalities: (opts?: { categoryId?: number | null; sort?: PersonalitySort; limit?: number; offset?: number }) =>
+    rpc<PersonalityListItem[]>('get_personalities', {
+      p_category_id: opts?.categoryId ?? null,
+      p_sort: opts?.sort ?? 'trending',
+      p_limit: opts?.limit ?? 20,
+      p_offset: opts?.offset ?? 0,
+    }),
+  getPersonality: async (userId: string) => {
+    const rows = await rpc<PersonalityDetail[]>('get_personality', { p_user_id: userId });
+    return rows[0] ?? null;
+  },
+  getPersonalityBattles: (categoryId?: number | null) =>
+    rpc<BattleCard[]>('get_personality_battles', { p_category_id: categoryId ?? null, p_limit: 20 }),
+
+  setAgreement: async (postId: string, stance: Agreement) => {
+    const rows = await rpc<AgreementResult[]>('set_agreement', { p_post_id: postId, p_stance: stance });
+    return rows[0];
+  },
+  clearAgreement: async (postId: string) => {
+    const rows = await rpc<AgreementResult[]>('clear_agreement', { p_post_id: postId });
+    return rows[0];
+  },
+
+  getMyPersonalityStatus: async () => {
+    const rows = await rpc<MyPersonalityStatus[]>('get_my_personality_status');
+    return rows[0] ?? null;
+  },
+  submitPersonalityApplication: (input: {
+    publicRole: string; affiliation?: string | null; links: PersonalityLink[]; categoryIds: number[]; evidence: string;
+  }) =>
+    rpc<string>('submit_personality_application', {
+      p_public_role: input.publicRole,
+      p_affiliation: input.affiliation ?? null,
+      p_links: input.links,
+      p_category_ids: input.categoryIds,
+      p_evidence: input.evidence,
+    }),
+  withdrawPersonalityApplication: () => rpc<void>('withdraw_personality_application'),
+  updatePersonalityProfile: (input: {
+    publicRole: string; affiliation?: string | null; links: PersonalityLink[]; coverPath?: string | null; categoryIds: number[];
+  }) =>
+    rpc<void>('update_personality_profile', {
+      p_public_role: input.publicRole,
+      p_affiliation: input.affiliation ?? null,
+      p_links: input.links,
+      p_cover_path: input.coverPath ?? null,
+      p_category_ids: input.categoryIds,
+    }),
+  getPersonalityAnalytics: (days = 30) => rpc<PersonalityAnalytics>('get_personality_analytics', { p_days: days }),
+
+  getDebates: (filter: DebateFilter, opts?: { categoryId?: number | null; userId?: string | null; before?: string | null; limit?: number }) =>
+    rpc<ArenaDebate[]>('get_debates', {
+      p_filter: filter,
+      p_category_id: opts?.categoryId ?? null,
+      p_user_id: opts?.userId ?? null,
+      p_before: opts?.before ?? null,
+      p_limit: opts?.limit ?? PAGE_SIZE,
+    }),
+  getDebate: (id: string) => rpc<ArenaDebate | null>('get_debate', { p_debate_id: id }),
+  getDebateRounds: (id: string) => rpc<PostCard[]>('get_debate_rounds', { p_debate_id: id }),
+  createDebate: (input: {
+    opponentId: string; topic: string; position: string; categoryId: number; subcategoryId?: number | null;
+    includeFinals?: boolean; votingHours?: number;
+  }) =>
+    rpc<string>('create_debate', {
+      p_opponent_id: input.opponentId,
+      p_topic: input.topic,
+      p_my_position: input.position,
+      p_category_id: input.categoryId,
+      p_subcategory_id: input.subcategoryId ?? null,
+      p_include_finals: input.includeFinals ?? true,
+      p_voting_hours: input.votingHours ?? 48,
+    }),
+  respondToDebate: (id: string, accept: boolean, position?: string | null) =>
+    rpc<string>('respond_to_debate', { p_debate_id: id, p_accept: accept, p_position: position ?? null }),
+  submitDebateRound: (id: string, body: string, linkUrl?: string | null) =>
+    rpc<string>('submit_debate_round', { p_debate_id: id, p_body: body, p_link_url: linkUrl ?? null }),
+  endDebate: (id: string) => rpc<void>('end_debate', { p_debate_id: id }),
+  voteDebate: async (id: string, side: BattleSide) => {
+    const rows = await rpc<Array<{ votes_a: number; votes_b: number; my_vote: BattleSide }>>('vote_debate', { p_debate_id: id, p_side: side });
+    return rows[0];
+  },
+  setDebateFollow: (id: string, follow: boolean) => rpc<void>('set_debate_follow', { p_debate_id: id, p_follow: follow }),
 };

@@ -97,6 +97,8 @@ select tests.claims(:'a');
 select tests.throws($$select public.submit_debate_round('$$ || :'deb' || $$', 'Opening!')$$, 'not_active', 'no rounds before acceptance');
 select tests.claims(:'b');
 select tests.ok(exists (select 1 from public.get_debates('invites') d where d ->> 'id' = :'deb'), 'invitee sees the invite');
+select tests.ok(exists (select 1 from public.get_notifications() n where n.type = 'debate_invite' and n.debate_id = :'deb'),
+                'invite notification carries debate_id (set at insert, visible to the push webhook)');
 select tests.throws($$select public.respond_to_debate('$$ || :'deb' || $$', true, '')$$, 'position_required', 'invitee must state a position');
 select public.respond_to_debate(:'deb', true, 'Brady is still the GOAT');
 select tests.claims(:'c');

@@ -10,8 +10,8 @@ const TILES: Array<{ label: string; icon: keyof typeof Ionicons.glyphMap; href: 
   { label: 'Leaderboards', icon: 'trophy', href: '/leaderboards' },
 ];
 
-/** Entry points to the competitive features, shown on Discover. */
-export function ArenaRow() {
+/** Entry points to the community competitive features (Daily Debate, Battles, Leaderboards), shown on Discover. */
+export function CompeteRow() {
   return (
     <View style={styles.row}>
       {TILES.map((t) => (

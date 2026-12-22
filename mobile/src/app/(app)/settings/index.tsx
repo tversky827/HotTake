@@ -5,6 +5,7 @@ import Constants from 'expo-constants';
 import { Text } from '@/components/ui';
 import { colors, spacing } from '@/theme/tokens';
 import { Row, Section, ToggleRow } from '@/features/settings/Rows';
+import { useMyPersonalityStatus } from '@/features/arena/hooks';
 import { useSettings, useUpdateSettings } from '@/features/settings/useSettings';
 import { useMe } from '@/features/auth/useMe';
 import { deleteAccount, isAppleCancel, sendPasswordReset, signOut } from '@/features/auth/authApi';
@@ -73,6 +74,8 @@ export default function Settings() {
         <Row icon="eye-off-outline" label="Your anonymous takes" onPress={() => router.push('/settings/anonymous')} />
       </Section>
 
+      <ArenaSection />
+
       <Section title="Notifications & privacy">
         <Row icon="notifications-outline" label="Notification preferences" onPress={() => router.push('/settings/notifications')} />
         <Row icon="ban-outline" label="Blocked & muted accounts" onPress={() => router.push('/settings/people')} />
@@ -102,5 +105,29 @@ export default function Settings() {
         </Text>
       </View>
     </ScrollView>
+  );
+}
+
+/** Verified Personality status and tools. */
+function ArenaSection() {
+  const status = useMyPersonalityStatus();
+  const s = status.data;
+  return (
+    <Section title="The Arena">
+      {s?.is_personality ? (
+        <>
+          <Row icon="mic-circle-outline" label="Arena profile" value="Verified Personality" onPress={() => router.push('/arena/edit')} />
+          <Row icon="stats-chart-outline" label="Your analytics" onPress={() => router.push('/arena/analytics')} />
+          <Row icon="chatbubbles-outline" label="Debates & invitations" onPress={() => router.push('/arena/debates')} />
+        </>
+      ) : (
+        <Row
+          icon="mic-circle-outline"
+          label="Become a Verified Personality"
+          value={s?.application_status === 'pending' ? 'In review' : s?.application_status === 'rejected' ? 'Not approved' : undefined}
+          onPress={() => router.push('/arena/apply')}
+        />
+      )}
+    </Section>
   );
 }

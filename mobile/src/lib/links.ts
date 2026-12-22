@@ -11,3 +11,4 @@ export const legalUrls = {
 /** Universal link for a take: opens the app if installed, else the web fallback / App Store. */
 export const takeUrl = (postId: string) => `${env.webUrl}/t/${postId}`;
 export const profileUrl = (username: string) => `${env.webUrl}/u/${username}`;
+export const debateUrl = (debateId: string) => `${env.webUrl}/d/${debateId}`;
