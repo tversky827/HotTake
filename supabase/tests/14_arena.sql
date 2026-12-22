@@ -118,6 +118,12 @@ select * from public.set_agreement(:'r2', 'disagree');
 select tests.ok((select count(*) from public.get_debate_rounds(:'deb')) = 2, 'rounds returned in order');
 select tests.ok((select debate_id = :'deb' and debate_round_type = 'opening' and debate_side = 'b' from public.get_post(:'r2')), 'round post links back to its debate');
 select tests.ok((public.get_debate(:'deb')) ->> 'votes_a' = '1', 'debate vote counted');
+select tests.claims(:'mod');
+select tests.ok((public.get_debate(:'deb')) ->> 'votes_a' is null and (public.get_debate(:'deb')) ->> 'total_votes' = '1',
+                'non-voters see the total but not the split');
+select tests.claims(null::uuid);
+select tests.ok((public.get_debate(:'deb')) ->> 'votes_b' is null, 'signed-out visitors cannot read the split');
+select tests.claims(:'c');
 select tests.ok(exists (select 1 from public.notifications where type = 'debate_round' and debate_id = :'deb'), 'follower notified of new rounds');
 select tests.claims(:'a');
 select tests.throws($$select * from public.vote_debate('$$ || :'deb' || $$', 'a')$$, 'participant', 'debaters cannot vote');
@@ -164,3 +170,12 @@ set role authenticated;
 select tests.claims(:'c');
 select tests.ok((select is_featured from public.get_personalities(null, 'featured') where id = :'b'), 'featured personalities');
 reset role;
+-- unfeature by target (staff only, audited)
+set role authenticated;
+select tests.claims(:'c');
+select tests.throws($$select public.admin_unfeature_target('personality', '$$ || :'b' || $$')$$, 'forbidden', 'users cannot unfeature');
+select tests.claims(:'mod');
+select tests.ok(public.admin_unfeature_target('personality', :'b') = 1, 'staff end the active featuring');
+select tests.ok(not coalesce((select is_featured from public.get_personalities() where id = :'b'), false), 'no longer featured');
+reset role;
+select tests.ok(exists (select 1 from public.moderation_actions where action = 'unfeature' and target_id = :'b'), 'unfeature audited');

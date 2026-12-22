@@ -6,6 +6,9 @@ import { colors, radii, spacing } from '@/theme/tokens';
 import type { PostCard } from '@/lib/api/types';
 import { formatRating } from '@/lib/format';
 import { distribution } from './ratingMath';
+import { Avatar } from '@/components/ui/Avatar';
+import { PersonalityBadge } from '@/features/arena/PersonalityBadge';
+import { agreementSplit } from '@/features/arena/agreementMath';
 
 export const CARD_WIDTH = 270;
 export const CARD_HEIGHT = 480; // 9:16, exported at 1080×1920
@@ -22,6 +25,10 @@ export const ShareCard = forwardRef<HostInstance, { post: PostCard; host: string
   const total = dist.reduce((a, b) => a + b, 0) || 1;
   const byline = post.is_anonymous ? 'Anonymous' : `@${post.author_username}`;
   const long = post.body.length > 220;
+  // Arena: personality takes carry identity + the agreement split. Never for anonymous takes.
+  const personality = post.author_is_personality && !post.is_anonymous;
+  const split = agreementSplit(post);
+  const showAgreement = personality && split.total >= MIN_RATINGS_TO_SHOW;
 
   return (
     <View ref={ref} collapsable={false} style={styles.card}>
@@ -32,7 +39,7 @@ export const ShareCard = forwardRef<HostInstance, { post: PostCard; host: string
         </Text>
         <View style={{ flex: 1 }} />
         <Text variant="micro" tone="tertiary">
-          {post.category_name.toUpperCase()}
+          {(post.subcategory_name ?? post.category_name).toUpperCase()}
         </Text>
       </View>
 
@@ -45,9 +52,26 @@ export const ShareCard = forwardRef<HostInstance, { post: PostCard; host: string
         <Text style={[styles.body, long && styles.bodyLong]} numberOfLines={long ? 12 : 9} adjustsFontSizeToFit minimumFontScale={0.7}>
           “{post.body}”
         </Text>
-        <Text variant="caption" tone="secondary" style={{ marginTop: spacing.md }}>
-          — {byline}
-        </Text>
+        {personality ? (
+          <View style={styles.person}>
+            <Avatar path={post.author_avatar_path} name={post.author_display_name ?? post.author_username} size={30} />
+            <View style={{ flex: 1 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                <Text variant="caption" style={{ fontWeight: '800' }} numberOfLines={1}>
+                  {post.author_display_name ?? post.author_username}
+                </Text>
+                <PersonalityBadge size={11} />
+              </View>
+              <Text variant="micro" tone="tertiary" numberOfLines={1}>
+                {post.author_public_role ?? `@${post.author_username}`}
+              </Text>
+            </View>
+          </View>
+        ) : (
+          <Text variant="caption" tone="secondary" style={{ marginTop: spacing.md }}>
+            — {byline}
+          </Text>
+        )}
       </View>
 
       {showScore ? (
@@ -61,6 +85,18 @@ export const ShareCard = forwardRef<HostInstance, { post: PostCard; host: string
           <View style={styles.dist}>
             {dist.map((n, i) => (n > 0 ? <View key={i} style={{ flex: n / total, backgroundColor: colors.rating[(i + 1) as 1 | 2 | 3 | 4 | 5] }} /> : null))}
           </View>
+          {showAgreement ? (
+            <View style={{ gap: 4, marginTop: spacing.xs }}>
+              <View style={styles.dist}>
+                {split.agree > 0 ? <View style={{ flex: split.agree, backgroundColor: colors.text }} /> : null}
+                {split.undecided > 0 ? <View style={{ flex: split.undecided, backgroundColor: colors.borderStrong }} /> : null}
+                {split.disagree > 0 ? <View style={{ flex: split.disagree, backgroundColor: colors.accent }} /> : null}
+              </View>
+              <Text variant="micro" tone="secondary">
+                {split.agree}% AGREE · {split.disagree}% DISAGREE
+              </Text>
+            </View>
+          ) : null}
         </View>
       ) : (
         <View style={styles.score}>
@@ -96,5 +132,6 @@ const styles = StyleSheet.create({
   score: { gap: spacing.sm, padding: spacing.md, borderRadius: radii.md, backgroundColor: colors.surface, marginBottom: spacing.md },
   avg: { color: colors.accent, fontSize: 34, lineHeight: 38, fontWeight: '900' },
   dist: { flexDirection: 'row', height: 6, borderRadius: 3, overflow: 'hidden', gap: 1 },
+  person: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md },
   pip: { flex: 1, height: 30, borderRadius: radii.sm, alignItems: 'center', justifyContent: 'center' },
 });

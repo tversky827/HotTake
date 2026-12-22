@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { aasa, escapeHtml, renderTakePage, type TakeForPage } from '../lib/render.ts';
+import { aasa, escapeHtml, renderDebatePage, renderTakePage, type DebateForPage, type TakeForPage } from '../lib/render.ts';
 
 const cfg = { origin: 'https://hottake.app', appStoreUrl: 'https://apps.apple.com/app/id1', appScheme: 'hottake' };
 const take = (o: Partial<TakeForPage> = {}): TakeForPage => ({
@@ -36,5 +36,37 @@ test('hides thin scores', () => {
 test('aasa lists the app and paths', () => {
   const a = aasa('ABCDE12345', 'app.hottake.ios');
   assert.deepEqual(a.applinks.details[0].appIDs, ['ABCDE12345.app.hottake.ios']);
-  assert.deepEqual(a.applinks.details[0].components, [{ '/': '/t/*' }, { '/': '/u/*' }]);
+  assert.deepEqual(a.applinks.details[0].components, [{ '/': '/t/*' }, { '/': '/u/*' }, { '/': '/d/*' }]);
+});
+
+test('personality take shows the badge, role and agreement split', () => {
+  const html = renderTakePage(take({ author_is_personality: true, author_public_role: 'Radio host', agree_count: 6, disagree_count: 3, undecided_count: 1 }), cfg);
+  assert.match(html, /VERIFIED PERSONALITY/);
+  assert.match(html, /Radio host/);
+  assert.match(html, /60% agree · 30% disagree \(10 votes\)/);
+});
+
+test('anonymous takes never get personality treatment', () => {
+  const html = renderTakePage(take({ is_anonymous: true, author_is_personality: true, author_public_role: 'Radio host', agree_count: 9 }), cfg);
+  assert.doesNotMatch(html, /VERIFIED PERSONALITY|Radio host|agree ·/);
+});
+
+const debate = (o: Partial<DebateForPage> = {}): DebateForPage => ({
+  id: '22222222-2222-2222-2222-222222222222', topic: 'Is the 3-point era good for basketball?', category_name: 'Sports',
+  status: 'voting', round_count: 4, include_finals: false, votes_a: null, votes_b: null, total_votes: 12,
+  side_a: { username: 'host_a', display_name: 'Host A', public_role: 'Analyst', position: 'Yes' },
+  side_b: { username: 'host_b', display_name: 'Host B', public_role: null, position: '<b>No</b>' }, ...o,
+});
+
+test('debate page: both sides, deep link, escaped, no split while voting', () => {
+  const html = renderDebatePage(debate(), cfg);
+  assert.match(html, /Host A vs Host B/);
+  assert.match(html, /hottake:\/\/d\/22222222/);
+  assert.doesNotMatch(html, /<b>No<\/b>/);
+  assert.doesNotMatch(html, /wins/);
+});
+
+test('closed debate announces the verdict', () => {
+  assert.match(renderDebatePage(debate({ status: 'closed', votes_a: 7, votes_b: 5 }), cfg), /Host A wins \(12 votes\)/);
+  assert.match(renderDebatePage(debate({ status: 'closed', votes_a: 6, votes_b: 6 }), cfg), /a tie/);
 });

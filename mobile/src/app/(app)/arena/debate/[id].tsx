@@ -53,12 +53,11 @@ export default function DebateDetail() {
       haptics.medium();
       const prev = qc.getQueryData<ArenaDebate | null>(qk.debate(id));
       if (prev) {
-        const next = { ...prev, my_vote: side, votes_visible: true };
-        if (prev.my_vote !== side) {
-          if (prev.my_vote === 'a') next.votes_a = Math.max(0, next.votes_a - 1);
-          if (prev.my_vote === 'b') next.votes_b = Math.max(0, next.votes_b - 1);
-          if (side === 'a') next.votes_a += 1;
-          else next.votes_b += 1;
+        // The split isn't known until the server answers (it's hidden before your first vote).
+        const next = { ...prev, my_vote: side, total_votes: prev.total_votes + (prev.my_vote ? 0 : 1) };
+        if (prev.votes_a != null && prev.votes_b != null && prev.my_vote !== side) {
+          next.votes_a = Math.max(0, prev.votes_a + (side === 'a' ? 1 : prev.my_vote === 'a' ? -1 : 0));
+          next.votes_b = Math.max(0, prev.votes_b + (side === 'b' ? 1 : prev.my_vote === 'b' ? -1 : 0));
         }
         qc.setQueryData(qk.debate(id), next);
       }
@@ -66,7 +65,11 @@ export default function DebateDetail() {
     },
     onSuccess: (r) => {
       const cur = qc.getQueryData<ArenaDebate | null>(qk.debate(id));
-      if (cur && r) qc.setQueryData(qk.debate(id), { ...cur, votes_a: r.votes_a, votes_b: r.votes_b, my_vote: r.my_vote });
+      if (cur && r) {
+        qc.setQueryData(qk.debate(id), {
+          ...cur, votes_a: r.votes_a, votes_b: r.votes_b, my_vote: r.my_vote, votes_visible: true, total_votes: r.votes_a + r.votes_b,
+        });
+      }
       track('debate_vote');
     },
     onError: (e, _v, ctx) => {
@@ -211,7 +214,9 @@ export default function DebateDetail() {
                 </View>
               </View>
             ) : canVote ? (
-              <Text variant="caption" tone="tertiary">Vote to see the split. You can change your vote until voting closes.</Text>
+              <Text variant="caption" tone="tertiary">
+                {d.total_votes > 0 ? `${compactNumber(d.total_votes)} votes so far. ` : ''}Vote to see the split. You can change your vote until voting closes.
+              </Text>
             ) : null}
             {(d.quality_a != null || d.quality_b != null) ? (
               <View style={styles.between}>

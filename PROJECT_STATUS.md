@@ -1,6 +1,6 @@
 # Hot Take — Project Status
 
-_Last updated: 2026-12-17 · Phases 1–5 built; nothing yet run against a live backend or device_
+_Last updated: 2026-12-22 · Phases 1–5 and The Arena (expansion phases 1–3) built; nothing yet run against a live backend or device_
 
 The app has **not been run against a live Supabase project or on a device yet**: no credentials
 exist so far (see "Required credentials"). What *has* been verified is listed under "Testing status".
@@ -115,6 +115,63 @@ It is **not App Store ready**.
 - Lint (`expo lint`) now has 0 errors. Compose derives its default identity/category instead of
   syncing them with effects.
 
+### The Arena (expansion) ✅ built, ⚠️ not yet device-tested
+Design notes, reuse table and ranking formulas: `docs/ARENA.md`. Everything below is real backend +
+app code with permissions enforced in Postgres; nothing is a mock screen.
+
+**Arena phase 1: foundation**
+- **Category tree:** the five Arena categories (Sports, Politics, Entertainment & Pop Culture, Business &
+  Money, Technology & AI) reuse the existing category rows and add descriptions, colors and the listed
+  subcategories. Takes can carry an optional subcategory (compose has a subcategory picker). Admins manage
+  the tree on the dashboard Categories page.
+- **Verified Personality designation**, separate from the account-verified check: users apply in the app
+  (role, affiliation, links, categories, how to confirm identity), staff see the queue (with the account
+  email), and **only admins** approve, reject (reason required) or revoke (reason required). Every decision
+  is audited and the user is notified. There is no self-assignment path. The app copy says the badge
+  confirms identity and isn't an endorsement.
+- **Personality profiles:** cover image, role · affiliation, official links, categories, People's Verdict
+  summary (Take Quality + agreement split), debate/battle/take counts, and Takes / Challenges / Debates /
+  Battles tabs. Personalities edit these on an "Arena profile" screen. There is one follow system.
+- **People's Verdict:** Take Quality is the existing 1–5 rating. **Agreement** (agree / undecided /
+  disagree) is new and separate, both in the data and visually (outlined buttons, white/grey/red split vs
+  the filled grey→red quality scale). One vote per user, changeable or clearable, optimistic with rollback.
+  The split is hidden until you vote. Only aggregates are ever returned. It's only accepted on public takes
+  by a current personality, so it can't reveal who wrote an anonymous take.
+- **Arena landing** (`/arena`), reached from a Home header button and a Discover hero card (no new tab):
+  categories + subcategories, live debates, trending personalities, personality battles, recent verdicts,
+  an apply prompt, and Arena takes sorted by trending / most discussed / most controversial / highest
+  rated / latest. Personality takes also flow through For You / Trending / Following like any take.
+
+**Arena phase 2: debates, trending, notifications, sharing**
+- **Host vs Host debates:** a personality (or staff, for two personalities) sends an invitation; the invitee
+  states a position and accepts (or declines). Nothing is public until both accept. Rounds alternate
+  (opening A/B, rebuttal A/B, optional closing A/B, ≤1,500 chars). Each round is a post, so it gets
+  ratings, agreement, comments, reports and moderation for free. The community votes once both
+  openings are in (debaters can't vote); the split stays hidden until you vote. Voting stays open for
+  the chosen window, then a cron job closes it and announces the verdict. Either debater can end the
+  rounds early. Users can follow a debate for round alerts.
+- **Trending personalities:** 7-day, log-damped engagement with time decay, plus new followers and
+  debate activity, times an activity factor. Follower count is not an input, so one viral post can't
+  dominate. List screen with trending / featured / most followed / newly verified sorts and category filter.
+- **Notifications + push** for debate invitations, new rounds, results, and application decisions. All
+  respect the battle-notification preference, blocks and mutes. Taps open the debate.
+- **Sharing:** the image share card shows the personality badge, role, subcategory and agreement split
+  (never for anonymous takes). Debates share via the native sheet with a `/d/:id` universal link. The web
+  serves an Open Graph page for it, and the app has a signed-out read-only debate screen.
+
+**Arena phase 3: battles, analytics, admin**
+- **Personality battles:** a battle between two personalities is automatically flagged and listed in the Arena.
+- **Private analytics** for personalities (7 / 30 / 90 days): followers gained, Take Quality, ratings,
+  agreement split, comments, challenges, shares, engagement per take, debates and wins, invitations, a
+  daily engagement chart and top takes. **No view or impression counts**, because none are recorded;
+  the screen says so.
+- **Admin dashboard:** *Personalities* page (pending/approved/rejected applications with approve/reject;
+  verified list with search, feature/unfeature in the Arena, revoke, and the count of open impersonation
+  reports), *Arena debates* page (filter by status, feature/unfeature, cancel with reason), Categories page
+  with the tree fields, and an impersonation filter on Reports. All actions are audited.
+- **Fixtures:** `seed.sql` adds two obviously fictional personalities (`dev_radio_host`, `dev_podcaster`)
+  labelled DEV FIXTURE. No real people.
+
 ### Backend already built for later phases
 - Discover RPCs (trending, controversial, top rated, newest, category filter, trending categories)
   and search (takes + users). **The Discover screen is wired to these.**
@@ -152,6 +209,11 @@ It is **not App Store ready**.
   analytics events.
 - **Deep links:** in-app routes `/t/[id]` and `/u/[username]` handle universal links once the app is
   installed; the `web/` site needs deploying on the real domain for universal links to verify.
+- **Arena gaps:** no image share card for a whole debate (debates share as a link with an Open Graph
+  page; personality takes have the image card); Arena search is the category/sort filters plus the
+  normal search (no personality-only search box); personality battles are started from the normal
+  battle flow (invite another personality); there are no Maestro flows for the Arena yet; the Arena
+  screens haven't had a visual pass on a device.
 - **Phase 5 gaps:** Maestro flows not yet run; no on-device performance profiling (needs a device);
   App Store screenshots (need a running build); legal pages need a lawyer's review and placeholders
   filled in; no crash reporting (e.g. Sentry). If you add one, update the privacy label.
@@ -202,13 +264,20 @@ battle invite/join notifications) · `20261218000100 moderation ops` (masked sta
 `admin_act_on_author`, `admin_reveal_author`, `admin_list_daily_debates`, `admin_list_categories`,
 `apply_ml_moderation`, maintenance functions, pg_cron schedule; new audit actions `ml_review`, `ml_remove`,
 `reveal_author`, `suspension_expired`) · `20261219000100 performance` (live-post indexes, index-friendly
-`get_feed`/`get_user_posts`/`get_leaderboard`, For You candidate pool, faster `admin_metrics`).
+`get_feed`/`get_user_posts`/`get_leaderboard`, For You candidate pool, faster `admin_metrics`) ·
+`20261222000100 arena enums` (post kind `debate`, four notification types) · `20261222000200 arena`
+(category tree, personalities + applications, agreements, debates/rounds/votes/follows, Arena feed,
+trending personalities, analytics, admin RPCs, `notifications.debate_id`, cron `close-due-debates`) ·
+`20261222000300 arena notifications` (`get_notifications` returns `debate_id`, `admin_unfeature_target`).
 
 Deviations from the brief (on purpose):
 - `challenges` / `challenge_ratings` → challenges are `posts` with `kind='challenge'` (reuses ratings/comments/moderation).
 - `moderation_actions` doubles as the admin audit log.
 - Added: `post_stats`, `rating_events`, `app_config`, `rate_limit_*`, `blocked_terms`, `reserved_usernames`,
   `account_devices`, `banned_device_hashes`, `push_tokens`, `conversation_mutes`, `appeals`, `anon_image_uploads`, `analytics_events`.
+- Arena: `personality_profiles`, `personality_categories`, `personality_applications`, `post_agreements`,
+  `arena_debates`, `arena_debate_rounds`, `arena_debate_votes`, `arena_debate_follows`. Debate rounds are
+  `posts` with `kind='debate'`; categories gained `parent_id`; `post_stats` gained agreement counters.
 
 ## Testing status
 | Suite | Result |
@@ -227,7 +296,8 @@ Deviations from the brief (on purpose):
 | `11_battle_cards` — hidden split, effective status, can_join, invites, notifications, anon, blocks | ✅ 25 |
 | `12_moderation_ops` — staff anonymity masking, act-on-author, admin-only logged reveal, ML rules, cron jobs | ✅ 35 |
 | `13_feeds_pagination` — cursor paging (no gaps/dupes), under-review visibility, profile anon filtering, For You follows, leaderboard eligibility + anonymity | ✅ 13 |
-| Web share pages (`web/`, `npm test`) — rendering, anonymity, HTML escaping, AASA | ✅ 5 tests |
+| `14_arena` — category tree, admin-only verification, no self-assignment, agreement rules + no individual-vote leak + anonymity, Arena feed, debate flow (invite/accept/turns/visibility/voting/hidden split/close), notifications carry `debate_id`, personality battles, analytics, revoke, link validation, featuring | ✅ 73 |
+| Web share pages (`web/`, `npm test`) — rendering, anonymity, HTML escaping, AASA, personality takes, debate pages | ✅ 9 tests |
 | Moderation function helpers (`node --test`) — webhook mapping, image bucket, score normalisation | ✅ 5 tests |
 | Apple revocation (`node --test`) — ES256 JWT verified with the public key, claims, code→token→revoke calls, failure handling | ✅ 4 tests |
 | Mobile lint (`expo lint`) | ✅ 0 errors (19 warnings) |
@@ -235,7 +305,7 @@ Deviations from the brief (on purpose):
 | Admin dashboard — `tsc`, `next build`, redirect/flash helpers (3 tests), smoke test (signed-out → /login, security headers) | ✅ |
 | Mobile TypeScript (`tsc --noEmit`) | ✅ |
 | Mobile iOS bundle (`expo export --platform ios`) | ✅ |
-| Jest unit + component tests (format, rating math, cache updates, validation, RatingBar, guest gate, battle math, links, share card anonymity) | ✅ 30 tests |
+| Jest unit + component tests (format, rating math, cache updates, validation, RatingBar, guest gate, battle math, links, share card anonymity, agreement math, debate rules, VerdictPanel, Arena forms) | ✅ 41 tests |
 | Device / simulator run | ❌ not yet (needs macOS + credentials) |
 | E2E critical flows (Maestro) | ⚠️ written, not yet run (needs a simulator build) |
 
@@ -244,14 +314,19 @@ comments, median of 5, ms). These are database-only timings: network latency on 
 
 | Query | ms | Query | ms |
 |---|---|---|---|
-| For You feed | 42 | Post detail | 6.5 |
-| Trending feed | 20 | Comments page | 8 |
-| Latest feed | 19 | User profile takes | 12 |
-| Following feed | 29 | Notifications | 0.3 |
-| Discover tabs | ~18 | Search takes / users | 70 / 4 |
-| Top Takes weekly / all-time | 19 / 3 | Trending categories | 27 |
-| Most active weekly | 96 | Top debaters | 156 |
-| Rate a post (write) | 1.4 | Admin metrics | ~700 |
+| For You feed | 40 | Post detail | 4.4 |
+| Trending feed | 18 | Comments page | 7 |
+| Latest feed | 18 | User profile takes | 9 |
+| Following feed | 21 | Notifications | 0.3 |
+| Discover tabs | ~16 | Search takes / users | 77 / 4 |
+| Top Takes weekly / all-time | 19 / 3 | Trending categories | 29 |
+| Most active weekly | 92 | Top debaters | 152 |
+| Rate a post (write) | 1.0 | Admin metrics | ~650 |
+| Arena takes (trending / latest / controversial) | 22 / 18 / 18 | Trending personalities | 7.5 |
+| Live debates | 0.3 | | |
+
+(Re-run 2026-12-22 with 100 synthetic personalities and ~20k agreement votes added. The Arena work
+didn't slow any existing query.)
 
 Not covered by the local tests: real Supabase Auth, Storage policies against the real storage
 schema, Edge Functions (Deno), Realtime, image upload end-to-end, share-card capture (native module),
@@ -263,6 +338,8 @@ functions themselves are tested).
 1. You: create the Supabase project + Apple/Expo accounts and send the values in the table above.
 2. `supabase db push`, deploy functions, run the app in a simulator, then a visual QA pass on the feed, compose and post detail.
 3. Visual QA of the Phase 3 screens on a device (battles voting, share card capture, image upload).
+   Then the Arena: apply → approve on the dashboard → badge appears; agreement voting; start a debate
+   between the two dev fixtures, play all rounds, vote, and let the close job announce the verdict.
 4. Deploy `admin/`, set up the moderation webhooks, promote yourself to admin, and run a moderation drill (report → review → remove → appeal).
 5. Run the Maestro flows on a simulator build and fix any selectors; profile scrolling on a real iPhone.
 6. Legal review of the drafts, take screenshots, then follow the release checklist in `docs/APP_STORE.md` → TestFlight.

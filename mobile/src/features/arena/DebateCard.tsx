@@ -58,7 +58,7 @@ export const DebateCard = memo(function DebateCard({ debate: d, compact }: { deb
 
       <View style={styles.footer}>
         <Text variant="caption" tone="tertiary" numberOfLines={1}>
-          {d.votes_visible ? `${compactNumber(pct.total)} votes · ` : ''}
+          {d.total_votes > 0 ? `${compactNumber(d.total_votes)} votes · ` : ''}
           {compactNumber(d.follower_count)} following
         </Text>
         {d.is_featured && !compact ? <Badge label="Featured" tone="accent" /> : null}

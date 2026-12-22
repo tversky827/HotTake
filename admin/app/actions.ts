@@ -113,6 +113,61 @@ export async function upsertCategory(form: FormData) {
   return run(form, () => {
     const slug = str(form, 'slug');
     if (!slug || !/^[a-z0-9-]{2,32}$/.test(slug)) return 'Slug: 2–32 lowercase letters, numbers or dashes.';
-    return { name: 'admin_upsert_category', args: { p_slug: slug, p_name: str(form, 'name'), p_sort_order: Number(str(form, 'sort_order') ?? 100), p_is_active: form.get('is_active') === 'true' } };
+    const color = str(form, 'color');
+    if (color && !/^#[0-9a-fA-F]{6}$/.test(color)) return 'Color must be a hex value like #FF1F2D.';
+    return {
+      name: 'admin_upsert_category',
+      args: {
+        p_slug: slug,
+        p_name: str(form, 'name'),
+        p_sort_order: Number(str(form, 'sort_order') ?? 100),
+        p_is_active: form.get('is_active') === 'true',
+        p_parent_slug: str(form, 'parent_slug'),
+        p_is_arena: form.get('is_arena') === 'true',
+        p_description: str(form, 'description'),
+        p_color: color,
+        p_icon: str(form, 'icon'),
+      },
+    };
   }, 'Category saved.');
+}
+
+// ---- the Arena ----------------------------------------------------------
+export async function reviewPersonalityApplication(form: FormData) {
+  const approve = form.get('approve') === 'true';
+  return run(form, () =>
+    !approve && (str(form, 'note') ?? '').length < 5
+      ? 'Give the applicant a reason (at least 5 characters) when rejecting.'
+      : { name: 'admin_review_personality_application', args: { p_id: str(form, 'id'), p_approve: approve, p_note: str(form, 'note') } },
+    approve ? 'Approved. They are now a Verified Personality.' : 'Application rejected.');
+}
+
+export async function revokePersonality(form: FormData) {
+  return run(form, () =>
+    (str(form, 'reason') ?? '').length < 5
+      ? 'Give a reason (at least 5 characters). The user is told.'
+      : { name: 'admin_revoke_personality', args: { p_user_id: str(form, 'user_id'), p_reason: str(form, 'reason') } },
+    'Designation revoked.');
+}
+
+export async function featureTarget(form: FormData) {
+  const type = str(form, 'target_type');
+  return run(form, () => {
+    if (type !== 'personality' && type !== 'debate') return 'Unknown target.';
+    const days = Number(str(form, 'days') ?? 7);
+    const ends = Number.isFinite(days) && days > 0 ? new Date(Date.now() + days * 86_400_000).toISOString() : null;
+    return { name: 'admin_feature', args: { p_target_type: type, p_target_id: str(form, 'target_id'), p_placement: 'arena', p_ends_at: ends } };
+  }, 'Featured in the Arena.');
+}
+
+export async function unfeatureTarget(form: FormData) {
+  return run(form, { name: 'admin_unfeature_target', args: { p_target_type: str(form, 'target_type'), p_target_id: str(form, 'target_id') } }, 'No longer featured.');
+}
+
+export async function cancelArenaDebate(form: FormData) {
+  return run(form, () =>
+    (str(form, 'reason') ?? '').length < 3
+      ? 'Give a reason for cancelling.'
+      : { name: 'admin_cancel_debate', args: { p_debate_id: str(form, 'debate_id'), p_reason: str(form, 'reason') } },
+    'Debate cancelled and hidden.');
 }

@@ -17,15 +17,21 @@ export default async function Reports({ searchParams }: { searchParams: SearchPa
   const sp = await searchParams;
   const status = (STATUSES as readonly string[]).includes(one(sp.status) ?? '') ? one(sp.status)! : 'open';
   const sb = await supabaseServer();
-  const { data, error } = await sb.rpc('admin_list_reports', { p_status: status, p_limit: 100 });
-  const rows = (data ?? []) as Report[];
-  const back = `/reports?status=${status}`;
+  const reason = one(sp.reason) === 'impersonation' ? 'impersonation' : null;
+  // The RPC pages by time; the reason filter is applied to the newest 200 (the RPC's cap).
+  const { data, error } = await sb.rpc('admin_list_reports', { p_status: status, p_limit: reason ? 200 : 100 });
+  const rows = ((data ?? []) as Report[]).filter((r) => !reason || r.reason === reason);
+  const back = `/reports?status=${status}${reason ? `&reason=${reason}` : ''}`;
   return (
     <>
       <h1>Reports</h1>
       <Flash ok={one(sp.ok)} error={one(sp.error) ?? error?.message} />
       <div className="tabs">
-        {STATUSES.map((s) => <Link key={s} href={`/reports?status=${s}`} className={s === status ? 'on' : ''}>{s}</Link>)}
+        {STATUSES.map((s) => <Link key={s} href={`/reports?status=${s}${reason ? `&reason=${reason}` : ''}`} className={s === status ? 'on' : ''}>{s}</Link>)}
+      </div>
+      <div className="tabs">
+        <Link href={`/reports?status=${status}`} className={!reason ? 'on' : ''}>All reasons</Link>
+        <Link href={`/reports?status=${status}&reason=impersonation`} className={reason ? 'on' : ''}>Impersonation</Link>
       </div>
       {rows.length === 0 ? <p className="muted">Nothing here.</p> : (
         <table>

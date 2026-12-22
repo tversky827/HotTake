@@ -14,6 +14,28 @@ export type TakeForPage = {
   rating_count: number;
   avg_rating: number | string | null;
   comment_count: number;
+  // Arena fields (absent on older API responses)
+  author_is_personality?: boolean;
+  author_public_role?: string | null;
+  agree_count?: number;
+  disagree_count?: number;
+  undecided_count?: number;
+};
+
+export type DebateSideForPage = { username: string; display_name: string | null; public_role: string | null; position: string | null };
+export type DebateForPage = {
+  id: string;
+  topic: string;
+  category_name: string;
+  status: string;
+  round_count: number;
+  include_finals: boolean;
+  /** Null unless the split is public (voting closed) — the API decides. */
+  votes_a: number | null;
+  votes_b: number | null;
+  total_votes: number;
+  side_a: DebateSideForPage;
+  side_b: DebateSideForPage;
 };
 
 export type SiteConfig = {
@@ -30,7 +52,17 @@ const truncate = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}
 
 export function byline(t: TakeForPage): string {
   if (t.is_anonymous || !t.author_username) return 'Anonymous';
-  return t.author_display_name ? `${t.author_display_name} (@${t.author_username})` : `@${t.author_username}`;
+  const name = t.author_display_name ? `${t.author_display_name} (@${t.author_username})` : `@${t.author_username}`;
+  return t.author_is_personality && t.author_public_role ? `${name}, ${t.author_public_role}` : name;
+}
+
+/** Agreement split for personality takes, only once there are enough votes to mean something. */
+export function agreementLine(t: TakeForPage): string | null {
+  if (t.is_anonymous || !t.author_is_personality) return null;
+  const a = t.agree_count ?? 0, d = t.disagree_count ?? 0, u = t.undecided_count ?? 0;
+  const total = a + d + u;
+  if (total < 5) return null;
+  return `${Math.round((a * 100) / total)}% agree · ${Math.round((d * 100) / total)}% disagree (${total} votes)`;
 }
 
 export function renderTakePage(t: TakeForPage, cfg: SiteConfig): string {
@@ -51,13 +83,47 @@ export function renderTakePage(t: TakeForPage, cfg: SiteConfig): string {
       <div class="meta">${escapeHtml(t.category_name.toUpperCase())}${t.kind === 'challenge' ? ' · CHALLENGE' : ''}</div>
       ${t.kind === 'challenge' && t.parent_body ? `<p class="quote">Challenging: “${escapeHtml(truncate(t.parent_body, 200))}”</p>` : ''}
       <h1>“${escapeHtml(t.body)}”</h1>
-      <p class="by">— ${escapeHtml(byline(t))}</p>
+      <p class="by">— ${escapeHtml(byline(t))}${t.author_is_personality && !t.is_anonymous ? ' <span class="pill">VERIFIED PERSONALITY</span>' : ''}</p>
       ${
         score
           ? `<p class="score"><strong>${score}</strong> / 5 from ${t.rating_count} ratings · ${t.comment_count} comments</p>`
           : `<p class="score">Be one of the first to rate it.</p>`
       }
+      ${agreementLine(t) ? `<p class="score">${escapeHtml(agreementLine(t)!)}</p>` : ''}
       <a class="btn primary" href="${escapeHtml(deepLink)}">Open in the app</a>
+      ${cfg.appStoreUrl ? `<a class="btn" href="${escapeHtml(cfg.appStoreUrl)}">Get Hot Take on the App Store</a>` : ''}
+    </main>`,
+  });
+}
+
+const sideName = (s: DebateSideForPage) => s.display_name ?? `@${s.username}`;
+
+export function renderDebatePage(d: DebateForPage, cfg: SiteConfig): string {
+  const url = `${cfg.origin}/d/${d.id}`;
+  const title = `${sideName(d.side_a)} vs ${sideName(d.side_b)}: “${truncate(d.topic, 80)}” — Hot Take Arena`;
+  const closed = d.status === 'closed' && d.votes_a != null && d.votes_b != null;
+  const winner = closed ? (d.votes_a! === d.votes_b! ? null : d.votes_a! > d.votes_b! ? d.side_a : d.side_b) : null;
+  const description = closed
+    ? winner ? `The People’s Verdict: ${sideName(winner)} wins (${d.total_votes} votes).` : `The People’s Verdict: a tie (${d.total_votes} votes).`
+    : `A live Arena debate. Read every round and vote on who’s winning.`;
+  const side = (s: DebateSideForPage, label: string) => `
+      <div class="side"><div class="meta">SIDE ${label}</div><strong>${escapeHtml(sideName(s))}</strong>
+      ${s.public_role ? `<div class="by">${escapeHtml(s.public_role)}</div>` : ''}
+      ${s.position ? `<p class="quote">“${escapeHtml(truncate(s.position, 200))}”</p>` : ''}</div>`;
+  return layout({
+    title,
+    description,
+    url,
+    cfg,
+    body: `
+    <main class="card">
+      <div class="meta">THE ARENA · ${escapeHtml(d.category_name.toUpperCase())} · ${escapeHtml(d.status.toUpperCase())}</div>
+      <h1>${escapeHtml(d.topic)}</h1>
+      ${side(d.side_a, 'A')}
+      <div class="vs">VS</div>
+      ${side(d.side_b, 'B')}
+      <p class="score">${escapeHtml(description)}</p>
+      <a class="btn primary" href="${escapeHtml(`${cfg.appScheme}://d/${d.id}`)}">Open in the app</a>
       ${cfg.appStoreUrl ? `<a class="btn" href="${escapeHtml(cfg.appStoreUrl)}">Get Hot Take on the App Store</a>` : ''}
     </main>`,
   });
@@ -96,7 +162,8 @@ background:#000000;color:#fff;font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF
 h1{font-size:28px;line-height:1.25;font-weight:800;letter-spacing:-.02em;margin:12px 0}.by{color:#A8A8AE;margin:0 0 16px}
 .quote{color:#A8A8AE;border-left:2px solid #5C5C62;padding-left:12px}.score{color:#A8A8AE}.score strong{color:#FF1F2D;font-size:28px}
 .btn{display:block;text-align:center;padding:14px;border-radius:14px;margin-top:12px;color:#fff;text-decoration:none;font-weight:700;background:#1A1A1C}
-.btn.primary{background:#FF1F2D}.brand{color:#FF1F2D;font-weight:900;letter-spacing:-.02em;margin-bottom:24px}
+.btn.primary{background:#FF1F2D}.pill{display:inline-block;background:#fff;color:#000;font-size:10px;font-weight:800;padding:2px 6px;border-radius:5px;letter-spacing:.06em;vertical-align:middle}
+.side{border:1px solid #3A3A3E;border-radius:14px;padding:14px;margin:8px 0}.side .by{margin:0}.vs{color:#FF1F2D;font-weight:900;text-align:center}.brand{color:#FF1F2D;font-weight:900;letter-spacing:-.02em;margin-bottom:24px}
 </style></head>
 <body><div><div class="brand"><img src="/logo.svg" alt="" width="30" height="30" style="vertical-align:middle;margin-right:6px">HOT TAKE</div>${o.body}</div></body></html>`;
 }
@@ -105,7 +172,7 @@ h1{font-size:28px;line-height:1.25;font-weight:800;letter-spacing:-.02em;margin:
 export function aasa(teamId: string, bundleId: string) {
   return {
     applinks: {
-      details: [{ appIDs: [`${teamId}.${bundleId}`], components: [{ '/': '/t/*' }, { '/': '/u/*' }] }],
+      details: [{ appIDs: [`${teamId}.${bundleId}`], components: [{ '/': '/t/*' }, { '/': '/u/*' }, { '/': '/d/*' }] }],
     },
     webcredentials: { apps: [`${teamId}.${bundleId}`] },
   };

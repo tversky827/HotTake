@@ -1,6 +1,6 @@
 # The Arena
 
-Status, phase by phase, is in `PROJECT_STATUS.md`. This document covers the design.
+Status, phase by phase, is in `PROJECT_STATUS.md` (all three phases are built; not yet device-tested). This document covers the design.
 
 ## What already existed, and how the Arena reuses it
 
@@ -28,6 +28,7 @@ The bottom tab bar stays at five items. The Arena is reached from:
 
 ## Privacy and integrity rules
 
+- The overall debate vote split is hidden (counts are `null` in the API) until the viewer votes, takes part, or voting closes. Only the total is visible before that.
 - Agreement votes and ratings are only ever returned as aggregates. No RPC returns another user's vote, so personalities never see who voted what.
 - Agreement is only accepted on **public** (non-anonymous) takes by a current personality. Anonymous takes never show the personality badge and never accept agreement votes. Otherwise, whether voting was allowed would reveal who wrote an anonymous post.
 - A personality can't vote on their own takes, and blocks apply. Voting is rate-limited (`agreement` action).

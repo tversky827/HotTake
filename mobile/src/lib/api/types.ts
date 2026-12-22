@@ -340,8 +340,10 @@ export type ArenaDebate = {
   is_participant: boolean;
   my_role: BattleSide | null;
   votes_visible: boolean;
-  votes_a: number;
-  votes_b: number;
+  /** Null until the split is visible to this viewer (they voted, take part, or voting closed). */
+  votes_a: number | null;
+  votes_b: number | null;
+  total_votes: number;
   my_vote: BattleSide | null;
   i_follow: boolean;
   follower_count: number;

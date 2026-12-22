@@ -1249,7 +1249,16 @@ returns jsonb language sql stable security definer set search_path = public as $
     'votes_visible', coalesce(auth.uid() in (d.side_a_user, d.side_b_user), false)
                      or private.debate_effective_status(d) = 'closed'
                      or exists (select 1 from public.arena_debate_votes v where v.debate_id = d.id and v.user_id = auth.uid()),
-    'votes_a', d.votes_a, 'votes_b', d.votes_b,
+    -- counts stay null until the split is visible to this viewer (same rule as battles)
+    'votes_a', case when coalesce(auth.uid() in (d.side_a_user, d.side_b_user), false)
+                         or private.debate_effective_status(d) = 'closed'
+                         or exists (select 1 from public.arena_debate_votes v where v.debate_id = d.id and v.user_id = auth.uid())
+                    then d.votes_a end,
+    'votes_b', case when coalesce(auth.uid() in (d.side_a_user, d.side_b_user), false)
+                         or private.debate_effective_status(d) = 'closed'
+                         or exists (select 1 from public.arena_debate_votes v where v.debate_id = d.id and v.user_id = auth.uid())
+                    then d.votes_b end,
+    'total_votes', d.votes_a + d.votes_b,
     'my_vote', (select v.side::text from public.arena_debate_votes v where v.debate_id = d.id and v.user_id = auth.uid()),
     'i_follow', exists (select 1 from public.arena_debate_follows f where f.debate_id = d.id and f.user_id = auth.uid()),
     'follower_count', (select count(*) from public.arena_debate_follows f where f.debate_id = d.id),
@@ -1469,7 +1478,8 @@ returns setof jsonb language plpgsql stable security definer set search_path = p
 begin
   perform private.require_staff();
   return query
-    select private.debate_json(d) || jsonb_build_object('raw_status', d.status, 'moderation_status', d.moderation_status)
+    select private.debate_json(d) || jsonb_build_object('raw_status', d.status, 'moderation_status', d.moderation_status,
+                                                        'votes_a', d.votes_a, 'votes_b', d.votes_b)
       from public.arena_debates d
      where p_status is null or d.status = p_status
      order by d.updated_at desc

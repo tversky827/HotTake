@@ -27,12 +27,13 @@ export const votingOpen = (d: Pick<ArenaDebate, 'status' | 'round_count'>) =>
   (d.status === 'active' && d.round_count >= 2) || d.status === 'voting';
 
 export function debateWinner(d: Pick<ArenaDebate, 'status' | 'votes_a' | 'votes_b'>): BattleSide | 'tie' | null {
-  if (d.status !== 'closed') return null;
+  if (d.status !== 'closed' || d.votes_a == null || d.votes_b == null) return null;
   if (d.votes_a === d.votes_b) return 'tie';
   return d.votes_a > d.votes_b ? 'a' : 'b';
 }
 
-export function votePercents(a: number, b: number) {
+export function votePercents(a: number | null, b: number | null) {
+  if (a == null || b == null) return { a: 50, b: 50, total: 0 };
   const t = a + b;
   if (t === 0) return { a: 50, b: 50, total: 0 };
   const pa = Math.round((a * 100) / t);

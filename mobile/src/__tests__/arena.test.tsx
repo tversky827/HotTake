@@ -51,6 +51,8 @@ describe('debate rules (mirror the server)', () => {
     expect(debateWinner({ status: 'closed', votes_a: 5, votes_b: 1 })).toBe('a');
     expect(debateWinner({ status: 'closed', votes_a: 2, votes_b: 2 })).toBe('tie');
     expect(votePercents(1, 2)).toEqual({ a: 33, b: 67, total: 3 });
+    expect(votePercents(null, null).total).toBe(0);
+    expect(debateWinner({ status: 'closed', votes_a: null, votes_b: null })).toBeNull();
   });
 });
 

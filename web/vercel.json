@@ -3,6 +3,7 @@
   "cleanUrls": true,
   "rewrites": [
     { "source": "/t/:id", "destination": "/api/take?id=:id" },
+    { "source": "/d/:id", "destination": "/api/debate?id=:id" },
     { "source": "/u/:username", "destination": "/" },
     { "source": "/.well-known/apple-app-site-association", "destination": "/api/well-known?file=aasa" },
     { "source": "/.well-known/assetlinks.json", "destination": "/api/well-known?file=assetlinks" }

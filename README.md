@@ -6,6 +6,10 @@ A mobile-first social platform for posting opinions, rating how strong they are 
 the comments, and challenging takes you disagree with. iOS first (Expo / React Native), Android-ready,
 backed by Supabase (Postgres + RLS + Edge Functions).
 
+**The Arena** adds Verified Personalities (admin-approved public voices), a separate agree/disagree
+verdict on their takes, and turn-based Host vs Host debates the community votes on. Design notes are in
+[`docs/ARENA.md`](docs/ARENA.md).
+
 * Architecture and the security model: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 * What's done, what's next, what credentials are needed: [`PROJECT_STATUS.md`](PROJECT_STATUS.md)
 
@@ -39,7 +43,7 @@ The app uses native modules (Sign in with Apple, SecureStore, notifications), so
 ## Tests
 
 ```bash
-./supabase/scripts/db-test.sh      # migrations + 13 SQL security/behaviour suites on a throwaway Postgres
+./supabase/scripts/db-test.sh      # migrations + 14 SQL security/behaviour suites on a throwaway Postgres
 ./supabase/scripts/db-perf.sh      # load ~2M ratings of synthetic data and time the hot queries
 node --experimental-strip-types --test supabase/functions/*/*.test.ts   # Edge Function helpers
 cd mobile && npm test              # Jest unit + component tests
@@ -50,7 +54,7 @@ End-to-end flows (Maestro) live in `mobile/.maestro/` and need a simulator build
 
 ## App Store
 `docs/APP_STORE.md` has the privacy-label and age-rating answers, the review notes and the release
-checklist. Icons are generated from the flame mark with `node mobile/scripts/generate-icons.mjs`.
+checklist. Icons are generated from the logo (two arguing speech bubbles) with `node mobile/scripts/generate-icons.mjs`.
 Draft legal pages: `web/public/{privacy,terms,guidelines}.html` (pending legal review).
 
 ## Account deletion & Sign in with Apple
@@ -58,7 +62,7 @@ Draft legal pages: `web/public/{privacy,terms,guidelines}.html` (pending legal r
 `APPLE_CLIENT_ID` (the bundle id) and `APPLE_PRIVATE_KEY` (.p8 contents) as function secrets.
 
 ## Share-link website (`web/`)
-Tiny Vercel project that serves `https://<domain>/t/<id>` when the app isn't installed (with link-preview
+Tiny Vercel project that serves `https://<domain>/t/<id>` (takes) and `/d/<id>` (Arena debates) when the app isn't installed (with link-preview
 tags) plus the universal-link files. Deploy with `vercel` from `web/` and set the env vars in
 `web/.env.example`. Tests: `cd web && npm test`.
 

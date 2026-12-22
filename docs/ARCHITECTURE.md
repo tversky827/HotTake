@@ -150,3 +150,28 @@ sharing, reporting and moderation for free. This replaces the separate `challeng
   role check is cosmetic, and Postgres is the authority.
 - **pg_cron** runs `close_due_battles`, `recompute_recent_reputation`, `expire_suspensions`,
   `notify_daily_debate`, `purge_old_data`.
+
+## The Arena
+
+Personality takes are ordinary posts. The Arena is a set of extra tables, read functions and screens on
+top of them; see `docs/ARENA.md` for the reuse table and ranking formulas.
+
+- `profiles.is_personality` is set only by `admin_review_personality_application` / `admin_revoke_personality`
+  (admin role checked in Postgres, audited). Cards read the live flag, so a revocation takes effect at once.
+- `post_agreements` holds one agree/undecided/disagree per user per post. A trigger maintains counters on
+  `post_stats`. Reads only ever return those counters plus the viewer's own choice.
+  `private.agreement_target` refuses anonymous and non-personality posts with the same error, so the
+  response can't reveal authorship.
+- Debates: `arena_debates` (state machine `invited → active → voting → closed`, plus `declined` /
+  `cancelled`), `arena_debate_rounds` (seq 1–6 → side/round type via `private.debate_round_spec`; each round
+  references a `posts` row with `kind='debate'`), `arena_debate_votes`, `arena_debate_follows`.
+  `private.can_see_debate` hides invitations from everyone but the two participants and staff.
+  `private.debate_json` returns vote counts only when the viewer may see the split (voted, takes part, or
+  closed). `private.close_due_debates` runs on pg_cron.
+- Performance: `private.post_cards` stays at six joins with cheap columns only. The per-row Arena lookups
+  (role, subcategory name, viewer's agreement, debate info) live in the plpgsql `private.to_card`, which
+  skips them for ordinary posts. Functions returning many personality/debate rows call it once per row
+  via `LATERAL` rather than `(to_card(...)).*` (that form evaluates the function once per column).
+  `get_arena_feed` starts from the small set of personalities (`profiles_personality` partial index).
+- App: `src/app/(app)/arena/*` (landing, debates, debate detail/new, personalities, apply, edit, analytics),
+  `src/features/arena/*`. Agreement uses the same optimistic `updatePostEverywhere` cache helper as ratings.

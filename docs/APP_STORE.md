@@ -96,6 +96,8 @@ Push tokens: Apple doesn't have a separate category for these. They're covered b
 > **Account deletion (5.1.1(v)):** Settings → Delete account. Deletion is immediate and permanent. Sign in with Apple tokens are revoked.
 >
 > **Sign in with Apple** is offered alongside email sign-in.
+>
+> **Verified Personalities (The Arena):** public figures can apply for a "Verified Personality" badge. Staff confirm identity by hand before approving; the badge confirms identity, not endorsement, and the app says so. Users can report impersonation from any profile (Report → Impersonation), and staff can revoke the badge. No real public figures appear in the app's own content. Debates between personalities are text-only and use the same reporting, blocking and moderation as other posts.
 
 ## Screenshots
 

@@ -21,3 +21,21 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.get_notifications(timestamptz, integer) from public, anon;
 grant execute on function public.get_notifications(timestamptz, integer) to authenticated;
+
+-- Staff: stop featuring a target without needing the featured_content id.
+create or replace function public.admin_unfeature_target(p_target_type text, p_target_id uuid)
+returns integer language plpgsql security definer set search_path = public as $$
+declare
+  v_mod uuid := private.require_staff();
+  n integer;
+begin
+  update public.featured_content set ends_at = now()
+   where target_type = p_target_type and target_id = p_target_id
+     and starts_at <= now() and (ends_at is null or ends_at > now());
+  get diagnostics n = row_count;
+  insert into public.moderation_actions (moderator_id, action, target_type, target_id, metadata)
+  values (v_mod, 'unfeature', p_target_type, p_target_id, jsonb_build_object('ended', n));
+  return n;
+end $$;
+revoke all on function public.admin_unfeature_target(text, uuid) from public, anon;
+grant execute on function public.admin_unfeature_target(text, uuid) to authenticated;
