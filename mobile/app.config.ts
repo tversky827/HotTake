@@ -17,7 +17,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'dark',
-  backgroundColor: '#0B0B0C',
+  backgroundColor: '#000000',
   ios: {
     bundleIdentifier: IOS_BUNDLE_ID,
     supportsTablet: false,
@@ -39,7 +39,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: ANDROID_PACKAGE,
     adaptiveIcon: {
-      backgroundColor: '#0B0B0C',
+      backgroundColor: '#000000',
       foregroundImage: './assets/android-icon-foreground.png',
       backgroundImage: './assets/android-icon-background.png',
       monochromeImage: './assets/android-icon-monochrome.png',
@@ -64,8 +64,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-sharing',
     'expo-localization',
     'expo-apple-authentication',
-    ['expo-splash-screen', { image: './assets/splash-icon.png', backgroundColor: '#0B0B0C', imageWidth: 180 }],
-    ['expo-notifications', { color: '#FF4D1A' }],
+    ['expo-splash-screen', { image: './assets/splash-icon.png', backgroundColor: '#000000', imageWidth: 180 }],
+    ['expo-notifications', { color: '#FF1F2D' }],
     ['expo-image-picker', { photosPermission: 'Hot Take uses your photo library so you can add a profile picture or attach an image to a take.' }],
   ],
   experiments: { typedRoutes: true },

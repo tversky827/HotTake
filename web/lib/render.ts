@@ -88,15 +88,15 @@ ${o.noindex ? '<meta name="robots" content="noindex">' : ''}
 <meta property="og:type" content="article"><meta property="og:site_name" content="Hot Take">
 <meta property="og:title" content="${t}"><meta property="og:description" content="${d}"><meta property="og:url" content="${escapeHtml(o.url)}">
 <meta name="twitter:card" content="summary"><meta name="twitter:title" content="${t}"><meta name="twitter:description" content="${d}">
-<meta name="theme-color" content="#0B0B0C">
+<meta name="theme-color" content="#000000">
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
-background:#0B0B0C;color:#fff;font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;padding:24px}
+background:#000000;color:#fff;font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;padding:24px}
 .card{max-width:520px;width:100%}.meta{color:#6B6B73;font-size:12px;font-weight:700;letter-spacing:.06em}
-h1{font-size:28px;line-height:1.25;font-weight:800;letter-spacing:-.02em;margin:12px 0}.by{color:#A1A1A8;margin:0 0 16px}
-.quote{color:#A1A1A8;border-left:2px solid #3A3A40;padding-left:12px}.score{color:#A1A1A8}.score strong{color:#FF4D1A;font-size:28px}
-.btn{display:block;text-align:center;padding:14px;border-radius:14px;margin-top:12px;color:#fff;text-decoration:none;font-weight:700;background:#1E1E21}
-.btn.primary{background:#FF4D1A}.brand{color:#FF4D1A;font-weight:900;letter-spacing:-.02em;margin-bottom:24px}
+h1{font-size:28px;line-height:1.25;font-weight:800;letter-spacing:-.02em;margin:12px 0}.by{color:#A8A8AE;margin:0 0 16px}
+.quote{color:#A8A8AE;border-left:2px solid #5C5C62;padding-left:12px}.score{color:#A8A8AE}.score strong{color:#FF1F2D;font-size:28px}
+.btn{display:block;text-align:center;padding:14px;border-radius:14px;margin-top:12px;color:#fff;text-decoration:none;font-weight:700;background:#1A1A1C}
+.btn.primary{background:#FF1F2D}.brand{color:#FF1F2D;font-weight:900;letter-spacing:-.02em;margin-bottom:24px}
 </style></head>
 <body><div><div class="brand">🔥 HOT TAKE</div>${o.body}</div></body></html>`;
 }

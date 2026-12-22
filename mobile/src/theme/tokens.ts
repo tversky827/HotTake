@@ -1,31 +1,31 @@
 /**
- * Hot Take design tokens. Dark-first, high-contrast, one hot accent.
+ * Hot Take design tokens. Black base, grey trim, one striking red accent.
  * Keep this file the single source of truth for visual constants.
  */
 export const colors = {
-  bg: '#0B0B0C',            // app background (near-black)
-  surface: '#151517',       // raised rows, sheets
-  surfaceAlt: '#1E1E21',    // inputs, pressed states
-  border: '#2A2A2E',
-  borderStrong: '#3A3A40',
+  bg: '#000000',            // app background (true black)
+  surface: '#0F0F10',       // raised rows, sheets
+  surfaceAlt: '#1A1A1C',    // inputs, pressed states
+  border: '#3A3A3E',        // grey trim — visible against black
+  borderStrong: '#5C5C62',
   text: '#FFFFFF',
-  textSecondary: '#A1A1A8',
-  textTertiary: '#6B6B73',
-  accent: '#FF4D1A',        // HOT orange-red
-  accentPressed: '#E03E0F',
-  accentMuted: 'rgba(255, 77, 26, 0.14)',
+  textSecondary: '#A8A8AE',
+  textTertiary: '#6E6E75',
+  accent: '#FF1F2D',        // striking red
+  accentPressed: '#D9101D',
+  accentMuted: 'rgba(255, 31, 45, 0.16)',
   onAccent: '#FFFFFF',
-  danger: '#FF3B4E',
+  danger: '#FF4D5A',
   success: '#2BD67B',
   warning: '#FFB020',
-  overlay: 'rgba(0, 0, 0, 0.6)',
-  // Rating scale: cold → hot. Restrained, not rainbow.
+  overlay: 'rgba(0, 0, 0, 0.7)',
+  // Rating scale: grey → red. Cold takes stay grey; only hot takes get the red.
   rating: {
-    1: '#5B6B8C',
-    2: '#8A7F95',
-    3: '#C9A15A',
-    4: '#FF7A33',
-    5: '#FF4D1A',
+    1: '#6A6A72',
+    2: '#8E8E95',
+    3: '#B4B4BA',
+    4: '#C8141F',
+    5: '#FF1F2D',
   } as Record<1 | 2 | 3 | 4 | 5, string>,
 } as const;
 

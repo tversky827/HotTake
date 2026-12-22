@@ -12,7 +12,7 @@ It is **not App Store ready**.
 - Expo SDK 58 / React Native 0.88 / TypeScript (strict) app in `mobile/`, Expo Router, typed routes.
 - EAS config (`mobile/eas.json`), `app.config.ts` driven by env vars (bundle id, associated domains,
   Sign in with Apple entitlement, privacy manifest, notification + photo permissions).
-- Design system: tokens (dark-first, orange-red accent), Text, Button, TextField, Avatar (with
+- Design system: tokens (black base, grey trim, striking red accent), Text, Button, TextField, Avatar (with
   anonymous mask), Badge, Chip, IconButton, Sheet (bottom sheet), Skeleton, Empty/Error/Loading
   states, offline banner, HOT TAKE wordmark + flame mark.
 - Supabase client with Keychain-backed (chunked SecureStore) session storage, PKCE auth.

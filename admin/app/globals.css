@@ -1,4 +1,4 @@
-:root { color-scheme: dark; --bg:#0B0B0C; --surface:#151517; --alt:#1E1E21; --border:#2A2A2E; --text:#fff; --muted:#A1A1A8; --dim:#6B6B73; --accent:#FF4D1A; --danger:#FF3B4E; --ok:#2BD67B; --warn:#FFB020; }
+:root { color-scheme: dark; --bg:#000000; --surface:#0F0F10; --alt:#1A1A1C; --border:#3A3A3E; --text:#fff; --muted:#A8A8AE; --dim:#6B6B73; --accent:#FF1F2D; --danger:#FF4D5A; --ok:#2BD67B; --warn:#FFB020; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
 a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
