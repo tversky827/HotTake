@@ -1,8 +1,7 @@
 // Automated moderation for new posts, comments and battles.
 //
-// Wire up Database Webhooks (Dashboard → Database → Webhooks), event INSERT,
-// type "Supabase Edge Function" → moderate-content, header
-// x-webhook-secret: <MODERATION_WEBHOOK_SECRET>, on tables:
+// Called by the INSERT trigger in migration 20261224000100_webhooks.sql (pg_net),
+// with header x-webhook-secret: <Vault secret, equal to the function secret>, on:
 //   public.posts, public.comments, public.battles, public.battle_participants
 //
 // Sends the text (and image, if any) to OpenAI's moderation endpoint (free,

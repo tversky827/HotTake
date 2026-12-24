@@ -1,9 +1,7 @@
 // Sends an Expo push notification for a newly inserted `notifications` row.
 //
-// Wire up with a Database Webhook (Dashboard → Database → Webhooks):
-//   table: public.notifications, event: INSERT,
-//   type: Supabase Edge Function → send-push,
-//   header  x-webhook-secret: <PUSH_WEBHOOK_SECRET>
+// Called by the INSERT trigger in migration 20261224000100_webhooks.sql (pg_net),
+// with header x-webhook-secret: <Vault secret, equal to the function secret>
 //
 // Anonymity: the notification row's actor_id is already NULL for anonymous
 // actions, and copy below never names anyone unless actor_id is set.

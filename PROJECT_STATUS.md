@@ -229,6 +229,17 @@ app code with permissions enforced in Postgres; nothing is a mock screen.
 - `expo lint` reports 19 style warnings (no errors).
 - Jest needs `--forceExit` (a TanStack Query GC timer outlives the tests); harmless.
 
+## Launch setup progress (production Supabase project)
+- ✅ Project created (us-west-2), pg_cron enabled, all migrations applied through the Management API
+  and recorded in `supabase_migrations.schema_migrations` (so `supabase db push` sees them as applied).
+- ✅ Verified: 43 tables all with RLS, 6 cron jobs, 3 storage buckets, 50 categories. `seed.sql` NOT applied.
+- ✅ Edge Functions deployed: `delete-account`, `upload-anon-image` (JWT), `send-push`, `moderate-content` (webhook secret).
+- ✅ `PUSH_WEBHOOK_SECRET` / `MODERATION_WEBHOOK_SECRET` set as function secrets and in Vault. Both webhooks
+  were tested from the database (secret accepted by each function).
+- ⏳ `OPENAI_API_KEY` deferred. Until it is set, `moderate-content` returns 503 for new content (async, no user impact;
+  the blocked-terms check still runs on insert).
+- ⏳ Auth providers (Email confirmation, Apple), redirect URLs, admin promotion, Apple secrets.
+
 ## Required credentials / accounts (what I need from you)
 | What | Where it goes | Why |
 |---|---|---|
@@ -238,12 +249,12 @@ app code with permissions enforced in Postgres; nothing is a mock screen.
 | ~~Final iOS bundle id~~ | Decided: `app.hottake.ios`. Use it when registering the App ID in Apple Developer and as the Supabase Apple provider `client_id` | Sign in with Apple must match |
 | Expo account + EAS project id | `EAS_PROJECT_ID` env | Builds + push tokens |
 | Domain (e.g. hottake.app) | `EXPO_PUBLIC_WEB_URL` | Share links, universal links, legal pages |
-| `PUSH_WEBHOOK_SECRET` (any random string) | `supabase secrets set` + Database Webhook header | Secure the push function |
+| `PUSH_WEBHOOK_SECRET` (any random string) | `supabase secrets set` + Vault `push_webhook_secret` (read by the webhook trigger) | Secure the push function |
 | Support email | `mobile/src/lib/links.ts` (`support@hottake.app` placeholder) | App Store requirement |
 | Vercel account (free tier is fine) + DNS for the domain | Deploy `web/`; env vars in `web/.env.example` | Share-link pages + universal links |
 | Apple Team ID | `APPLE_TEAM_ID` on Vercel | apple-app-site-association |
 | OpenAI API key (moderation endpoint is free) | `supabase secrets set OPENAI_API_KEY=…` | Automated moderation |
-| `MODERATION_WEBHOOK_SECRET` (any random string) | `supabase secrets set` + header on the 4 moderation Database Webhooks | Secure the moderation function |
+| `MODERATION_WEBHOOK_SECRET` (any random string) | `supabase secrets set` + Vault `moderation_webhook_secret` | Secure the moderation function |
 | Hosting for `admin/` (Vercel works) | `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Admin dashboard |
 | Sign in with Apple key: Key ID + `.p8` file (Apple Developer → Keys → enable Sign in with Apple), plus Team ID | `supabase secrets set APPLE_TEAM_ID=… APPLE_KEY_ID=… APPLE_CLIENT_ID=app.hottake.ios APPLE_PRIVATE_KEY="$(cat AuthKey_XXXX.p8)"` | Revoke Apple tokens on account deletion (App Store requirement) |
 | App Store Connect app record id | `mobile/eas.json` → `ascAppId` | `eas submit` |
@@ -268,7 +279,8 @@ battle invite/join notifications) · `20261218000100 moderation ops` (masked sta
 `20261222000100 arena enums` (post kind `debate`, four notification types) · `20261222000200 arena`
 (category tree, personalities + applications, agreements, debates/rounds/votes/follows, Arena feed,
 trending personalities, analytics, admin RPCs, `notifications.debate_id`, cron `close-due-debates`) ·
-`20261222000300 arena notifications` (`get_notifications` returns `debate_id`, `admin_unfeature_target`).
+`20261222000300 arena notifications` (`get_notifications` returns `debate_id`, `admin_unfeature_target`),
+`20261224000100 webhooks` (pg_net INSERT triggers → `send-push` / `moderate-content`; URL + secrets from Vault, no-op when absent).
 
 Deviations from the brief (on purpose):
 - `challenges` / `challenge_ratings` → challenges are `posts` with `kind='challenge'` (reuses ratings/comments/moderation).

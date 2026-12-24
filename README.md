@@ -25,7 +25,18 @@ supabase db push             # applies supabase/migrations/*
 supabase functions deploy delete-account
 supabase functions deploy upload-anon-image
 supabase functions deploy send-push --no-verify-jwt
-supabase secrets set PUSH_WEBHOOK_SECRET=<random-string>
+supabase functions deploy moderate-content --no-verify-jwt
+supabase secrets set PUSH_WEBHOOK_SECRET=<random-string> MODERATION_WEBHOOK_SECRET=<random-string>
+```
+
+The database webhooks are triggers in `20261224000100_webhooks.sql` (pg_net). They read their
+target URL and secrets from Supabase Vault, so run this once in the SQL editor:
+
+```sql
+-- one-time: webhook targets + shared secrets in Vault (read by 20261224000100_webhooks.sql)
+select vault.create_secret('https://<ref>.supabase.co', 'hottake_project_url');
+select vault.create_secret('<same as PUSH_WEBHOOK_SECRET>', 'push_webhook_secret');
+select vault.create_secret('<same as MODERATION_WEBHOOK_SECRET>', 'moderation_webhook_secret');
 ```
 
 ### 2. Mobile app
@@ -74,6 +85,6 @@ npm install && npm run dev               # http://localhost:3001
 Sign in with a Hot Take account whose `role` is `moderator` or `admin`.
 
 ## Automated moderation
-Deploy `supabase/functions/moderate-content`, set `OPENAI_API_KEY` and `MODERATION_WEBHOOK_SECRET`,
-then add Database Webhooks (INSERT) on `posts`, `comments`, `battles`, `battle_participants` pointing at it
-with header `x-webhook-secret`.
+Deploy `supabase/functions/moderate-content`, set `OPENAI_API_KEY` and `MODERATION_WEBHOOK_SECRET`.
+The INSERT triggers on `posts`, `comments`, `battles`, `battle_participants` (migration
+`20261224000100_webhooks.sql`) call it with header `x-webhook-secret` once the Vault secrets above exist.

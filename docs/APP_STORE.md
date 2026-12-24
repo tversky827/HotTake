@@ -113,11 +113,12 @@ production-like build with real seeded content (not lorem ipsum):
 ## Release checklist
 
 **Backend**
-- [ ] Create the production Supabase project and run `supabase db push` (all migrations)
-- [ ] `select cron.job` lists the scheduled jobs (pg_cron enabled)
-- [ ] Deploy the Edge Functions: `delete-account`, `send-push`, `upload-anon-image`, `moderate-content`
-- [ ] Set the function secrets: Apple keys, `OPENAI_API_KEY`, `MODERATION_WEBHOOK_SECRET`, `PUSH_WEBHOOK_SECRET`
-- [ ] Create the Database Webhooks (push notifications, moderation) as described in each function's header comment
+- [x] Create the production Supabase project and run `supabase db push` (all migrations)
+- [x] `select cron.job` lists the scheduled jobs (pg_cron enabled)
+- [x] Deploy the Edge Functions: `delete-account`, `send-push`, `upload-anon-image`, `moderate-content`
+- [x] Set the webhook secrets `MODERATION_WEBHOOK_SECRET`, `PUSH_WEBHOOK_SECRET`
+- [ ] Set the remaining function secrets: Apple keys, `OPENAI_API_KEY`
+- [x] Create the Vault secrets `hottake_project_url`, `push_webhook_secret`, `moderation_webhook_secret` (see README). The webhook triggers come from migration `20261224000100_webhooks.sql`
 - [ ] Auth: enable Email (with confirmation) and Apple providers; set the redirect URLs to `hottake://auth/callback`
 - [ ] Do **not** apply `seed.sql` to production. It is development fixture data.
 - [ ] Promote your own account to admin (`update profiles set role = 'admin' where username = '…'`)
