@@ -242,6 +242,10 @@ app code with permissions enforced in Postgres; nothing is a mock screen.
   `hottake://**`, `exp://**` (Expo Go dev), password ≥8 with a letter and a number (matches the app's form rules).
 - ⏳ Custom SMTP: Supabase's built-in mailer sends only ~2 auth emails/hour and is for testing. Set up an email
   provider (e.g. Resend, Postmark, SES) under Auth → SMTP before TestFlight testers sign up.
+- ✅ Expo/EAS: project `@tversky/hottake` (ID `be4d08e8-0159-4d8f-92fb-d60ffa4317cc`, set as the default
+  `extra.eas.projectId` in `mobile/app.config.ts`; `EAS_PROJECT_ID` still overrides). `EXPO_PUBLIC_SUPABASE_URL` and
+  `EXPO_PUBLIC_SUPABASE_ANON_KEY` stored as EAS env vars for development, preview and production. The iOS production
+  profile resolves (bundle id `app.hottake.ios`). First iOS build waits on Apple enrollment.
 - ⏳ Apple provider + Apple secrets (waiting on Apple enrollment), admin promotion.
 
 ## Required credentials / accounts (what I need from you)
@@ -251,7 +255,7 @@ app code with permissions enforced in Postgres; nothing is a mock screen.
 | Supabase access to run `supabase db push` | Your machine / CI (`supabase link`) | Apply migrations |
 | Apple Developer Program account | EAS (`eas credentials`) | Builds, TestFlight, Sign in with Apple |
 | ~~Final iOS bundle id~~ | Decided: `app.hottake.ios`. Use it when registering the App ID in Apple Developer and as the Supabase Apple provider `client_id` | Sign in with Apple must match |
-| Expo account + EAS project id | `EAS_PROJECT_ID` env | Builds + push tokens |
+| ~~Expo account + EAS project id~~ | Done: `@tversky/hottake`, ID in `app.config.ts` | Builds + push tokens |
 | Domain (e.g. hottake.app) | `EXPO_PUBLIC_WEB_URL` | Share links, universal links, legal pages |
 | `PUSH_WEBHOOK_SECRET` (any random string) | `supabase secrets set` + Vault `push_webhook_secret` (read by the webhook trigger) | Secure the push function |
 | Support email | `mobile/src/lib/links.ts` (`support@hottake.app` placeholder) | App Store requirement |

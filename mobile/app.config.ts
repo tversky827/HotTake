@@ -11,6 +11,7 @@ const WEB_HOST = (process.env.EXPO_PUBLIC_WEB_URL ?? 'https://hottake.app').repl
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'Hot Take',
+  owner: 'tversky',
   slug: 'hottake',
   scheme: 'hottake',
   version: '0.1.0',
@@ -74,6 +75,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ],
   experiments: { typedRoutes: true },
   extra: {
-    eas: { projectId: process.env.EAS_PROJECT_ID },
+    // Public identifier of the EAS project (owner: tversky). Not a secret.
+    eas: { projectId: process.env.EAS_PROJECT_ID ?? 'be4d08e8-0159-4d8f-92fb-d60ffa4317cc' },
   },
 });
