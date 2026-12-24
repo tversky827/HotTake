@@ -238,7 +238,11 @@ app code with permissions enforced in Postgres; nothing is a mock screen.
   were tested from the database (secret accepted by each function).
 - ⏳ `OPENAI_API_KEY` deferred. Until it is set, `moderate-content` returns 503 for new content (async, no user impact;
   the blocked-terms check still runs on insert).
-- ⏳ Auth providers (Email confirmation, Apple), redirect URLs, admin promotion, Apple secrets.
+- ✅ Auth: email sign-up with confirmation, site URL `hottake://`, redirect allow-list `hottake://auth/callback`,
+  `hottake://**`, `exp://**` (Expo Go dev), password ≥8 with a letter and a number (matches the app's form rules).
+- ⏳ Custom SMTP: Supabase's built-in mailer sends only ~2 auth emails/hour and is for testing. Set up an email
+  provider (e.g. Resend, Postmark, SES) under Auth → SMTP before TestFlight testers sign up.
+- ⏳ Apple provider + Apple secrets (waiting on Apple enrollment), admin promotion.
 
 ## Required credentials / accounts (what I need from you)
 | What | Where it goes | Why |

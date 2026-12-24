@@ -119,7 +119,9 @@ production-like build with real seeded content (not lorem ipsum):
 - [x] Set the webhook secrets `MODERATION_WEBHOOK_SECRET`, `PUSH_WEBHOOK_SECRET`
 - [ ] Set the remaining function secrets: Apple keys, `OPENAI_API_KEY`
 - [x] Create the Vault secrets `hottake_project_url`, `push_webhook_secret`, `moderation_webhook_secret` (see README). The webhook triggers come from migration `20261224000100_webhooks.sql`
-- [ ] Auth: enable Email (with confirmation) and Apple providers; set the redirect URLs to `hottake://auth/callback`
+- [x] Auth: enable Email (with confirmation); set the redirect URLs to `hottake://auth/callback`
+- [ ] Auth: enable the Apple provider (client ID `app.hottake.ios`)
+- [ ] Auth: configure custom SMTP (built-in mailer is limited to ~2 emails/hour)
 - [ ] Do **not** apply `seed.sql` to production. It is development fixture data.
 - [ ] Promote your own account to admin (`update profiles set role = 'admin' where username = '…'`)
 
