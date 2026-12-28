@@ -18,7 +18,7 @@
   },
   "submit": {
     "production": {
-      "ios": { "ascAppId": "REPLACE_WITH_APP_STORE_CONNECT_APP_ID" }
+      "ios": { "ascAppId": "6853296642", "appleTeamId": "9P833D29T4" }
     }
   }
 }

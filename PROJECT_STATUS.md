@@ -248,8 +248,9 @@ app code with permissions enforced in Postgres; nothing is a mock screen.
   profile resolves (bundle id `com.tversky.hottake`). First iOS build waits on Apple enrollment.
 - ✅ Apple enrollment active, Team ID `9P833D29T4` (not secret). Supabase: Apple provider on (client ID `com.tversky.hottake`),
   function secrets `APPLE_TEAM_ID`, `APPLE_CLIENT_ID` set.
-- ⏳ Apple portal: App ID `com.tversky.hottake` + Sign in with Apple key; then `APPLE_KEY_ID` / `APPLE_PRIVATE_KEY` as
-  Supabase function secrets (dashboard → Edge Functions → Secrets). App Store Connect record → `ascAppId`. Admin promotion.
+- ⏳ Admin promotion.
+- ✅ Apple: App ID `com.tversky.hottake` registered, Sign in with Apple key created (`APPLE_KEY_ID` / `APPLE_PRIVATE_KEY`
+  set on Supabase), App Store Connect app created (Apple ID `6853296642`, in `mobile/eas.json`).
 
 ## Required credentials / accounts (what I need from you)
 | What | Where it goes | Why |
