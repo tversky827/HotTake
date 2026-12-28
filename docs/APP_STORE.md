@@ -30,8 +30,9 @@ account, Beta App Review info. Recommended: remove China mainland from availabil
 and AIGC declaration).
 
 Interim URLs (until a custom domain): Privacy `https://hottake-web-liard.vercel.app/privacy`,
-Support `https://hottake-web-liard.vercel.app/guidelines`. The legal pages still contain `[COMPANY LEGAL NAME]`,
-`[ADDRESS]`, `[JURISDICTION]` and `[EFFECTIVE DATE]` placeholders.
+Support `https://hottake-web-liard.vercel.app/guidelines`. Legal pages: operator Aaron Tversky (Lincolnwood, IL), Illinois law,
+effective December 28, 2026; DRAFT banners removed. Still pending: support email (pages and app show the placeholder
+`support@hottake.app`) and a lawyer's review before public launch.
 
 ## App information
 
@@ -141,7 +142,9 @@ production-like build with real seeded content (not lorem ipsum):
 **Web**
 - [x] Deploy `web/` to Vercel with the variables in `web/.env.example` (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SITE_ORIGIN`, `APP_STORE_URL`, `APPLE_TEAM_ID`, `IOS_BUNDLE_ID`)
 - [x] `/.well-known/apple-app-site-association` returns JSON with your Team ID (on the vercel.app URL; recheck after adding a domain)
-- [ ] Legal pages reviewed, placeholders filled, DRAFT banners removed
+- [x] Legal page placeholders filled, DRAFT banners removed
+- [ ] Legal pages reviewed by a lawyer
+- [ ] Real support email in the legal pages and `mobile/src/lib/links.ts`
 - [x] Deploy `admin/` (Vercel or similar) with IP allow-listing or SSO if possible
 
 **App**
