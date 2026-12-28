@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { aasa, escapeHtml, renderDebatePage, renderTakePage, type DebateForPage, type TakeForPage } from '../lib/render.ts';
 
-const cfg = { origin: 'https://hottake.app', appStoreUrl: 'https://apps.apple.com/app/id1', appScheme: 'hottake' };
+const cfg = { origin: 'https://hottakeunfiltered.com', appStoreUrl: 'https://apps.apple.com/app/id1', appScheme: 'hottake' };
 const take = (o: Partial<TakeForPage> = {}): TakeForPage => ({
   id: '11111111-1111-1111-1111-111111111111', body: 'Pineapple belongs on pizza.', kind: 'take', parent_body: null,
   category_name: 'Food', is_anonymous: false, author_username: 'alice', author_display_name: 'Alice',

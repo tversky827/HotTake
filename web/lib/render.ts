@@ -39,7 +39,7 @@ export type DebateForPage = {
 };
 
 export type SiteConfig = {
-  origin: string;       // https://hottake.app
+  origin: string;       // https://hottakeunfiltered.com
   appStoreUrl: string;  // App Store listing (or '' before launch)
   appScheme: string;    // hottake
 };

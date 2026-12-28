@@ -8,7 +8,7 @@ import { z } from 'zod';
 const schema = z.object({
   EXPO_PUBLIC_SUPABASE_URL: z.string().url(),
   EXPO_PUBLIC_SUPABASE_ANON_KEY: z.string().min(20),
-  EXPO_PUBLIC_WEB_URL: z.string().url().default('https://hottake.app'),
+  EXPO_PUBLIC_WEB_URL: z.string().url().default('https://hottakeunfiltered.com'),
   EXPO_PUBLIC_APP_STORE_URL: z.string().url().optional(),
 });
 
@@ -25,7 +25,7 @@ export const isConfigured = parsed.success;
 export const env = {
   supabaseUrl: parsed.success ? parsed.data.EXPO_PUBLIC_SUPABASE_URL : 'https://not-configured.invalid',
   supabaseAnonKey: parsed.success ? parsed.data.EXPO_PUBLIC_SUPABASE_ANON_KEY : 'not-configured-anon-key',
-  webUrl: parsed.success ? parsed.data.EXPO_PUBLIC_WEB_URL : 'https://hottake.app',
+  webUrl: parsed.success ? parsed.data.EXPO_PUBLIC_WEB_URL : 'https://hottakeunfiltered.com',
   appStoreUrl: parsed.success ? parsed.data.EXPO_PUBLIC_APP_STORE_URL : undefined,
 };
 

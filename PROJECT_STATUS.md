@@ -252,6 +252,8 @@ app code with permissions enforced in Postgres; nothing is a mock screen.
   AASA verified with `9P833D29T4.com.tversky.hottake`) and `hottake-admin` → https://hottake-admin.vercel.app.
   Both auto-deploy on push. EAS `EXPO_PUBLIC_WEB_URL` points at the web URL until a custom domain exists
   (changing it needs a new app build, since associated domains are baked in).
+- ✅ Domain `hottakeunfiltered.com` (Vercel): apex → `hottake-web`, `www` → 308 to apex, `admin.` → `hottake-admin`.
+  App, legal pages and EAS `EXPO_PUBLIC_WEB_URL` use it; support address `support@hottakeunfiltered.com`.
 - ⏳ Admin promotion.
 - ✅ Apple: App ID `com.tversky.hottake` registered, Sign in with Apple key created (`APPLE_KEY_ID` / `APPLE_PRIVATE_KEY`
   set on Supabase), App Store Connect app created (Apple ID `6853296642`, in `mobile/eas.json`).
@@ -264,9 +266,9 @@ app code with permissions enforced in Postgres; nothing is a mock screen.
 | Apple Developer Program account | EAS (`eas credentials`) | Builds, TestFlight, Sign in with Apple |
 | ~~Final iOS bundle id~~ | Decided: `com.tversky.hottake`. Use it when registering the App ID in Apple Developer and as the Supabase Apple provider `client_id` | Sign in with Apple must match |
 | ~~Expo account + EAS project id~~ | Done: `@tversky/hottake`, ID in `app.config.ts` | Builds + push tokens |
-| Domain (e.g. hottake.app) | `EXPO_PUBLIC_WEB_URL` | Share links, universal links, legal pages |
+| ~~Domain~~ | Done: `hottakeunfiltered.com` (bought on Vercel) | Share links, universal links, legal pages |
 | `PUSH_WEBHOOK_SECRET` (any random string) | `supabase secrets set` + Vault `push_webhook_secret` (read by the webhook trigger) | Secure the push function |
-| Support email | `mobile/src/lib/links.ts` (`support@hottake.app` placeholder) | App Store requirement |
+| Support email | `support@hottakeunfiltered.com` (needs forwarding set up) | App Store requirement |
 | Vercel account (free tier is fine) + DNS for the domain | Deploy `web/`; env vars in `web/.env.example` | Share-link pages + universal links |
 | Apple Team ID | `APPLE_TEAM_ID` on Vercel | apple-app-site-association |
 | OpenAI API key (moderation endpoint is free) | `supabase secrets set OPENAI_API_KEY=…` | Automated moderation |

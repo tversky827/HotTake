@@ -6,7 +6,7 @@ import type { ExpoConfig, ConfigContext } from 'expo/config';
  */
 const IOS_BUNDLE_ID = process.env.IOS_BUNDLE_ID ?? 'com.tversky.hottake';
 const ANDROID_PACKAGE = process.env.ANDROID_PACKAGE ?? 'com.tversky.hottake';
-const WEB_HOST = (process.env.EXPO_PUBLIC_WEB_URL ?? 'https://hottake.app').replace(/^https?:\/\//, '');
+const WEB_HOST = (process.env.EXPO_PUBLIC_WEB_URL ?? 'https://hottakeunfiltered.com').replace(/^https?:\/\//, '');
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,

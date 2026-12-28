@@ -75,17 +75,17 @@ const post = (over: Partial<PostCard> = {}): PostCard => ({
 
 describe('ShareCard', () => {
   it('shows author and score for public takes', async () => {
-    await render(<ShareCard post={post()} host="hottake.app" />);
+    await render(<ShareCard post={post()} host="hottakeunfiltered.com" />);
     expect(screen.getByText('— @alice')).toBeTruthy();
     expect(screen.getByText('4.12')).toBeTruthy();
   });
   it('never shows the author of an anonymous take, even to the author', async () => {
-    await render(<ShareCard post={post({ is_anonymous: true, is_mine: true, author_username: 'leaked' })} host="hottake.app" />);
+    await render(<ShareCard post={post({ is_anonymous: true, is_mine: true, author_username: 'leaked' })} host="hottakeunfiltered.com" />);
     expect(screen.getByText('— Anonymous')).toBeTruthy();
     expect(screen.queryByText(/leaked/)).toBeNull();
   });
   it('asks for ratings instead of showing a thin score', async () => {
-    await render(<ShareCard post={post({ rating_count: 2 })} host="hottake.app" />);
+    await render(<ShareCard post={post({ rating_count: 2 })} host="hottakeunfiltered.com" />);
     expect(screen.getByText('How would you rate this?')).toBeTruthy();
   });
 });

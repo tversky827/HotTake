@@ -19,7 +19,7 @@ const host = (() => {
   try {
     return new URL(env.webUrl).host;
   } catch {
-    return 'hottake.app';
+    return 'hottakeunfiltered.com';
   }
 })();
 

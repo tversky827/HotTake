@@ -14,7 +14,7 @@ collection.
 | Production Supabase project | The app has no backend without it | `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_ANON_KEY` (EAS env) |
 | Sign in with Apple key (.p8) | Required for token revocation on account deletion (guideline 5.1.1(v)) | Edge Function secrets `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_CLIENT_ID`, `APPLE_PRIVATE_KEY` |
 | Domain + web deploy | The privacy policy URL, support URL, universal links and share pages all live there | `web/` on Vercel; `EXPO_PUBLIC_WEB_URL` |
-| Support mailbox | `support@hottake.app` is printed in the app and on the legal pages | Change `SUPPORT_EMAIL` in `mobile/src/lib/links.ts` if different |
+| Support mailbox | `support@hottakeunfiltered.com` is printed in the app and on the legal pages; it needs email forwarding | Change `SUPPORT_EMAIL` in `mobile/src/lib/links.ts` if different |
 | Legal review | `/privacy`, `/terms` and `/guidelines` are drafts with `[PLACEHOLDERS]` | `web/public/*.html` |
 | OpenAI API key | Automated moderation. Without it, only the blocked-terms filter and human review run | `OPENAI_API_KEY` Edge Function secret |
 | Device testing | Nothing has run on a physical iPhone yet, and the Maestro flows haven't run | See the release checklist below |
@@ -28,10 +28,10 @@ version 1.0 text (promo text, description, keywords, copyright "2026 Hot Take - 
 information (with Privacy Policy URL), Support URL. Still empty: Marketing URL, screenshots, build, App Review info + demo
 account, Beta App Review info.
 
-Interim URLs (until a custom domain): Privacy `https://hottake-web-liard.vercel.app/privacy`,
-Support `https://hottake-web-liard.vercel.app/guidelines`. Legal pages: operator Aaron Tversky (Lincolnwood, IL), Illinois law,
-effective December 28, 2026; DRAFT banners removed. Still pending: support email (pages and app show the placeholder
-`support@hottake.app`) and a lawyer's review before public launch.
+URLs: Privacy `https://hottakeunfiltered.com/privacy`, Support `https://hottakeunfiltered.com/guidelines`
+(App Store Connect still has the interim vercel.app URLs; both keep working). Legal pages: operator Aaron Tversky (Lincolnwood, IL), Illinois law,
+effective December 28, 2026; DRAFT banners removed. Support address: `support@hottakeunfiltered.com`. Still pending: a lawyer's
+review before public launch.
 
 ## App information
 
@@ -143,7 +143,8 @@ production-like build with real seeded content (not lorem ipsum):
 - [x] `/.well-known/apple-app-site-association` returns JSON with your Team ID (on the vercel.app URL; recheck after adding a domain)
 - [x] Legal page placeholders filled, DRAFT banners removed
 - [ ] Legal pages reviewed by a lawyer
-- [ ] Real support email in the legal pages and `mobile/src/lib/links.ts`
+- [x] Real support email in the legal pages and `mobile/src/lib/links.ts`
+- [ ] Email forwarding for `support@hottakeunfiltered.com`
 - [x] Deploy `admin/` (Vercel or similar) with IP allow-listing or SSO if possible
 
 **App**

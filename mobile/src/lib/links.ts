@@ -1,7 +1,7 @@
 import { env } from './env';
 
 /** Public URLs for legal pages, support, and shareable deep links. */
-export const SUPPORT_EMAIL = 'support@hottake.app';
+export const SUPPORT_EMAIL = 'support@hottakeunfiltered.com';
 export const legalUrls = {
   guidelines: `${env.webUrl}/guidelines`,
   terms: `${env.webUrl}/terms`,
