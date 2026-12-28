@@ -248,6 +248,10 @@ app code with permissions enforced in Postgres; nothing is a mock screen.
   profile resolves (bundle id `com.tversky.hottake`). First iOS build waits on Apple enrollment.
 - ✅ Apple enrollment active, Team ID `9P833D29T4` (not secret). Supabase: Apple provider on (client ID `com.tversky.hottake`),
   function secrets `APPLE_TEAM_ID`, `APPLE_CLIENT_ID` set.
+- ✅ Vercel (Hobby, team `gwc5`): `hottake-web` → https://hottake-web-liard.vercel.app (share pages, legal pages,
+  AASA verified with `9P833D29T4.com.tversky.hottake`) and `hottake-admin` → https://hottake-admin.vercel.app.
+  Both auto-deploy on push. EAS `EXPO_PUBLIC_WEB_URL` points at the web URL until a custom domain exists
+  (changing it needs a new app build, since associated domains are baked in).
 - ⏳ Admin promotion.
 - ✅ Apple: App ID `com.tversky.hottake` registered, Sign in with Apple key created (`APPLE_KEY_ID` / `APPLE_PRIVATE_KEY`
   set on Supabase), App Store Connect app created (Apple ID `6853296642`, in `mobile/eas.json`).

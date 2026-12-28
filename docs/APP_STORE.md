@@ -126,14 +126,14 @@ production-like build with real seeded content (not lorem ipsum):
 - [ ] Promote your own account to admin (`update profiles set role = 'admin' where username = '…'`)
 
 **Web**
-- [ ] Deploy `web/` to Vercel with the variables in `web/.env.example` (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SITE_ORIGIN`, `APP_STORE_URL`, `APPLE_TEAM_ID`, `IOS_BUNDLE_ID`)
-- [ ] `https://<domain>/.well-known/apple-app-site-association` returns JSON with your Team ID
+- [x] Deploy `web/` to Vercel with the variables in `web/.env.example` (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SITE_ORIGIN`, `APP_STORE_URL`, `APPLE_TEAM_ID`, `IOS_BUNDLE_ID`)
+- [x] `/.well-known/apple-app-site-association` returns JSON with your Team ID (on the vercel.app URL; recheck after adding a domain)
 - [ ] Legal pages reviewed, placeholders filled, DRAFT banners removed
-- [ ] Deploy `admin/` (Vercel or similar) with IP allow-listing or SSO if possible
+- [x] Deploy `admin/` (Vercel or similar) with IP allow-listing or SSO if possible
 
 **App**
 - [ ] Set the EAS environment variables (production): `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`, `EXPO_PUBLIC_WEB_URL`, `EXPO_PUBLIC_APP_STORE_URL`
-- [ ] Fill in `ascAppId` in `eas.json`
+- [x] Fill in `ascAppId` in `eas.json`
 - [ ] `npx eas-cli@latest build --profile preview --platform ios`, then install on a physical iPhone
 - [ ] Run the Maestro flows (`mobile/.maestro/README.md`) against the preview backend
 - [ ] Manual pass: sign up (email and Apple), onboarding, rate, comment, post anonymously, challenge, battle create/join/vote, daily debate, share card, push notification received, report, block, offline banner, delete account (both providers)
