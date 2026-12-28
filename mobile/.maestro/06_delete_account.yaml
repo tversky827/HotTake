@@ -1,6 +1,6 @@
 # Critical path (guideline 5.1.1(v)): in-app account deletion.
 # Uses a throwaway account so it can run repeatedly.
-appId: ${APP_ID || 'app.hottake.ios'}
+appId: ${APP_ID || 'com.tversky.hottake'}
 tags: [critical]
 ---
 - runFlow: subflows/sign_up_new.yaml

@@ -34,8 +34,8 @@ test('hides thin scores', () => {
 });
 
 test('aasa lists the app and paths', () => {
-  const a = aasa('ABCDE12345', 'app.hottake.ios');
-  assert.deepEqual(a.applinks.details[0].appIDs, ['ABCDE12345.app.hottake.ios']);
+  const a = aasa('ABCDE12345', 'com.tversky.hottake');
+  assert.deepEqual(a.applinks.details[0].appIDs, ['ABCDE12345.com.tversky.hottake']);
   assert.deepEqual(a.applinks.details[0].components, [{ '/': '/t/*' }, { '/': '/u/*' }, { '/': '/d/*' }]);
 });
 

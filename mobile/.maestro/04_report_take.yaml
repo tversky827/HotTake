@@ -1,5 +1,5 @@
 # Critical path (App Review guideline 1.2): report objectionable content.
-appId: ${APP_ID || 'app.hottake.ios'}
+appId: ${APP_ID || 'com.tversky.hottake'}
 tags: [critical]
 ---
 - runFlow: subflows/sign_in.yaml

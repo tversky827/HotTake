@@ -1,5 +1,5 @@
 # Critical path: new user signs up, picks a username, accepts guidelines, lands on the feed.
-appId: ${APP_ID || 'app.hottake.ios'}
+appId: ${APP_ID || 'com.tversky.hottake'}
 tags: [critical]
 ---
 - runFlow: subflows/sign_up_new.yaml

@@ -189,7 +189,7 @@ app code with permissions enforced in Postgres; nothing is a mock screen.
 - Edge Functions: `delete-account`, `send-push` (Expo push via DB webhook), `upload-anon-image`.
 
 ## Decisions made
-- **Bundle id: `app.hottake.ios`** (decided 2026-12-17). The bundle id is the app's permanent internal
+- **Bundle id: `com.tversky.hottake`** (decided 2026-12-17). The bundle id is the app's permanent internal
   identifier with Apple; users never see it. It doesn't need to match a domain you own. Set via `IOS_BUNDLE_ID`.
 - **Signed-out share links (decided 2026-12-17):** a signed-out visitor who opens a shared take sees that
   take, its top challenges and the first page of comments, read-only. Rating, commenting, liking,
@@ -245,10 +245,10 @@ app code with permissions enforced in Postgres; nothing is a mock screen.
 - ✅ Expo/EAS: project `@tversky/hottake` (ID `be4d08e8-0159-4d8f-92fb-d60ffa4317cc`, set as the default
   `extra.eas.projectId` in `mobile/app.config.ts`; `EAS_PROJECT_ID` still overrides). `EXPO_PUBLIC_SUPABASE_URL` and
   `EXPO_PUBLIC_SUPABASE_ANON_KEY` stored as EAS env vars for development, preview and production. The iOS production
-  profile resolves (bundle id `app.hottake.ios`). First iOS build waits on Apple enrollment.
-- ✅ Apple enrollment active, Team ID `9P833D29T4` (not secret). Supabase: Apple provider on (client ID `app.hottake.ios`),
+  profile resolves (bundle id `com.tversky.hottake`). First iOS build waits on Apple enrollment.
+- ✅ Apple enrollment active, Team ID `9P833D29T4` (not secret). Supabase: Apple provider on (client ID `com.tversky.hottake`),
   function secrets `APPLE_TEAM_ID`, `APPLE_CLIENT_ID` set.
-- ⏳ Apple portal: App ID `app.hottake.ios` + Sign in with Apple key; then `APPLE_KEY_ID` / `APPLE_PRIVATE_KEY` as
+- ⏳ Apple portal: App ID `com.tversky.hottake` + Sign in with Apple key; then `APPLE_KEY_ID` / `APPLE_PRIVATE_KEY` as
   Supabase function secrets (dashboard → Edge Functions → Secrets). App Store Connect record → `ascAppId`. Admin promotion.
 
 ## Required credentials / accounts (what I need from you)
@@ -257,7 +257,7 @@ app code with permissions enforced in Postgres; nothing is a mock screen.
 | Supabase project URL + anon key | `mobile/.env.local` (`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`) and EAS env | Run the app against the backend |
 | Supabase access to run `supabase db push` | Your machine / CI (`supabase link`) | Apply migrations |
 | Apple Developer Program account | EAS (`eas credentials`) | Builds, TestFlight, Sign in with Apple |
-| ~~Final iOS bundle id~~ | Decided: `app.hottake.ios`. Use it when registering the App ID in Apple Developer and as the Supabase Apple provider `client_id` | Sign in with Apple must match |
+| ~~Final iOS bundle id~~ | Decided: `com.tversky.hottake`. Use it when registering the App ID in Apple Developer and as the Supabase Apple provider `client_id` | Sign in with Apple must match |
 | ~~Expo account + EAS project id~~ | Done: `@tversky/hottake`, ID in `app.config.ts` | Builds + push tokens |
 | Domain (e.g. hottake.app) | `EXPO_PUBLIC_WEB_URL` | Share links, universal links, legal pages |
 | `PUSH_WEBHOOK_SECRET` (any random string) | `supabase secrets set` + Vault `push_webhook_secret` (read by the webhook trigger) | Secure the push function |
@@ -267,7 +267,7 @@ app code with permissions enforced in Postgres; nothing is a mock screen.
 | OpenAI API key (moderation endpoint is free) | `supabase secrets set OPENAI_API_KEY=…` | Automated moderation |
 | `MODERATION_WEBHOOK_SECRET` (any random string) | `supabase secrets set` + Vault `moderation_webhook_secret` | Secure the moderation function |
 | Hosting for `admin/` (Vercel works) | `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Admin dashboard |
-| Sign in with Apple key: Key ID + `.p8` file (Apple Developer → Keys → enable Sign in with Apple), plus Team ID | `supabase secrets set APPLE_TEAM_ID=… APPLE_KEY_ID=… APPLE_CLIENT_ID=app.hottake.ios APPLE_PRIVATE_KEY="$(cat AuthKey_XXXX.p8)"` | Revoke Apple tokens on account deletion (App Store requirement) |
+| Sign in with Apple key: Key ID + `.p8` file (Apple Developer → Keys → enable Sign in with Apple), plus Team ID | `supabase secrets set APPLE_TEAM_ID=… APPLE_KEY_ID=… APPLE_CLIENT_ID=com.tversky.hottake APPLE_PRIVATE_KEY="$(cat AuthKey_XXXX.p8)"` | Revoke Apple tokens on account deletion (App Store requirement) |
 | App Store Connect app record id | `mobile/eas.json` → `ascAppId` | `eas submit` |
 | Demo account for App Review | App Store Connect → App Review Information | Reviewers must be able to sign in |
 | Lawyer review of the legal drafts | `web/public/{privacy,terms,guidelines}.html` | Placeholders: company name, address, jurisdiction, effective date |

@@ -1,5 +1,5 @@
 # Creates a brand-new account and finishes onboarding. Leaves you on the feed.
-appId: ${APP_ID || 'app.hottake.ios'}
+appId: ${APP_ID || 'com.tversky.hottake'}
 tags: [subflow]
 ---
 - launchApp:

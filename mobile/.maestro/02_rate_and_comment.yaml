@@ -1,7 +1,7 @@
 # Critical path: rate a take from the feed, open it, leave a comment.
 # Needs E2E_EMAIL / E2E_PASSWORD for an onboarded account, and at least one
 # take in Latest that this account did not write (seed.sql provides some).
-appId: ${APP_ID || 'app.hottake.ios'}
+appId: ${APP_ID || 'com.tversky.hottake'}
 tags: [critical]
 ---
 - runFlow: subflows/sign_in.yaml

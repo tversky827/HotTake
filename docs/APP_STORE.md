@@ -25,7 +25,7 @@ collection.
 - **Name:** Hot Take
 - **Subtitle (≤30 characters):** Rate opinions. Start debates.
 - **Category:** Social Networking (secondary: Entertainment)
-- **Bundle ID:** `app.hottake.ios`
+- **Bundle ID:** `com.tversky.hottake`
 - **Privacy Policy URL:** `https://<your domain>/privacy`
 - **Support URL:** `https://<your domain>/guidelines` (it includes contact details), or a dedicated support page
 - **Encryption:** `usesNonExemptEncryption: false` is set. The app uses only standard HTTPS/TLS.
@@ -120,7 +120,7 @@ production-like build with real seeded content (not lorem ipsum):
 - [ ] Set the remaining function secrets: Apple keys, `OPENAI_API_KEY`
 - [x] Create the Vault secrets `hottake_project_url`, `push_webhook_secret`, `moderation_webhook_secret` (see README). The webhook triggers come from migration `20261224000100_webhooks.sql`
 - [x] Auth: enable Email (with confirmation); set the redirect URLs to `hottake://auth/callback`
-- [ ] Auth: enable the Apple provider (client ID `app.hottake.ios`)
+- [ ] Auth: enable the Apple provider (client ID `com.tversky.hottake`)
 - [ ] Auth: configure custom SMTP (built-in mailer is limited to ~2 emails/hour)
 - [ ] Do **not** apply `seed.sql` to production. It is development fixture data.
 - [ ] Promote your own account to admin (`update profiles set role = 'admin' where username = '…'`)

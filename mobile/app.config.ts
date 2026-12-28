@@ -4,8 +4,8 @@ import type { ExpoConfig, ConfigContext } from 'expo/config';
  * Hot Take app config. Values that differ per environment come from env vars
  * (EAS secrets / .env.local) — never hardcode keys here.
  */
-const IOS_BUNDLE_ID = process.env.IOS_BUNDLE_ID ?? 'app.hottake.ios';
-const ANDROID_PACKAGE = process.env.ANDROID_PACKAGE ?? 'app.hottake.android';
+const IOS_BUNDLE_ID = process.env.IOS_BUNDLE_ID ?? 'com.tversky.hottake';
+const ANDROID_PACKAGE = process.env.ANDROID_PACKAGE ?? 'com.tversky.hottake';
 const WEB_HOST = (process.env.EXPO_PUBLIC_WEB_URL ?? 'https://hottake.app').replace(/^https?:\/\//, '');
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
