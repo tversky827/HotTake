@@ -2,8 +2,8 @@
 // for a shared Arena debate. Reads the public `get_debate` RPC with the anon
 // key, so only public debates resolve and the vote split stays hidden until
 // the database says it's public.
-import { renderDebatePage, renderNotFound, type DebateForPage } from '../lib/render.ts';
-import { env, siteConfig } from '../lib/config.ts';
+import { renderDebatePage, renderNotFound, type DebateForPage } from '../lib/render';
+import { env, siteConfig } from '../lib/config';
 
 export const config = { runtime: 'edge' };
 

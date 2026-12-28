@@ -1,4 +1,4 @@
-import type { SiteConfig } from './render.ts';
+import type { SiteConfig } from './render';
 
 declare const process: { env: Record<string, string | undefined> };
 

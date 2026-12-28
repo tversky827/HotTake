@@ -1,7 +1,7 @@
 // /.well-known/apple-app-site-association and /.well-known/assetlinks.json,
 // generated from env vars so no IDs are hardcoded in the repo.
-import { aasa, assetLinks } from '../lib/render.ts';
-import { env } from '../lib/config.ts';
+import { aasa, assetLinks } from '../lib/render';
+import { env } from '../lib/config';
 
 export const config = { runtime: 'edge' };
 

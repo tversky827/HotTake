@@ -2,8 +2,8 @@
 // previews (iMessage, X, Slack) get real Open Graph tags. Reads through the
 // same public `get_post` RPC the app uses with the public anon key, so
 // anonymity and moderation rules are enforced by the database.
-import { renderNotFound, renderTakePage, type TakeForPage } from '../lib/render.ts';
-import { env, siteConfig } from '../lib/config.ts';
+import { renderNotFound, renderTakePage, type TakeForPage } from '../lib/render';
+import { env, siteConfig } from '../lib/config';
 
 export const config = { runtime: 'edge' };
 
