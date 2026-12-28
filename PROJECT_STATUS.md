@@ -246,7 +246,10 @@ app code with permissions enforced in Postgres; nothing is a mock screen.
   `extra.eas.projectId` in `mobile/app.config.ts`; `EAS_PROJECT_ID` still overrides). `EXPO_PUBLIC_SUPABASE_URL` and
   `EXPO_PUBLIC_SUPABASE_ANON_KEY` stored as EAS env vars for development, preview and production. The iOS production
   profile resolves (bundle id `app.hottake.ios`). First iOS build waits on Apple enrollment.
-- ⏳ Apple provider + Apple secrets (waiting on Apple enrollment), admin promotion.
+- ✅ Apple enrollment active, Team ID `9P833D29T4` (not secret). Supabase: Apple provider on (client ID `app.hottake.ios`),
+  function secrets `APPLE_TEAM_ID`, `APPLE_CLIENT_ID` set.
+- ⏳ Apple portal: App ID `app.hottake.ios` + Sign in with Apple key; then `APPLE_KEY_ID` / `APPLE_PRIVATE_KEY` as
+  Supabase function secrets (dashboard → Edge Functions → Secrets). App Store Connect record → `ascAppId`. Admin promotion.
 
 ## Required credentials / accounts (what I need from you)
 | What | Where it goes | Why |
