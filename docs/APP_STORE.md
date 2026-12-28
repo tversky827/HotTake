@@ -20,6 +20,19 @@ collection.
 | Device testing | Nothing has run on a physical iPhone yet, and the Maestro flows haven't run | See the release checklist below |
 | Demo account | App Review needs to sign in | App Store Connect → App Review Information |
 
+## App Store Connect status (2026-12-28)
+
+Saved, nothing submitted: subtitle, categories, content rights, age rating (13+ in most regions; 16+/A16/15+ in a
+few), pricing (free, all 175 regions), App Privacy answers (draft, unpublished until the Privacy Policy URL is set),
+version 1.0 text (promo text, description, keywords, copyright "2026 Hot Take - Unfiltered") and TestFlight test
+information. Still empty: Privacy Policy / Support / Marketing URLs, screenshots, build, App Review info + demo
+account, Beta App Review info. Recommended: remove China mainland from availability (needs a security assessment
+and AIGC declaration).
+
+Interim URLs (until a custom domain): Privacy `https://hottake-web-liard.vercel.app/privacy`,
+Support `https://hottake-web-liard.vercel.app/guidelines`. The legal pages still contain `[COMPANY LEGAL NAME]`,
+`[ADDRESS]`, `[JURISDICTION]` and `[EFFECTIVE DATE]` placeholders.
+
 ## App information
 
 - **Name:** Hot Take
